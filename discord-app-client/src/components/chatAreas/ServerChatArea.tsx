@@ -1,3 +1,4 @@
+
 import {
   useEffect,
   useLayoutEffect,
@@ -8,15 +9,14 @@ import {
 import * as signalR from "@microsoft/signalr";
 
 import {
-  type ServerChatDto,
-  type ServerChatMessageDto,
   getServerChatMessages
 } from "../../services/serverService";
 
 import MessageInput from "./MessageInput";
 import MessageList from "./MessageList";
 
-import styles from "../../css/chatAreaCss/ServerChatArea.module.css";
+import styles from "../../css/chatAreaCss/ChatArea.module.css";
+import type { ServerChatDto, ServerChatMessageDto } from "../../types/server";
 
 interface ServerChatAreaProps {
   chat: ServerChatDto;
@@ -93,7 +93,7 @@ export default function ServerChatArea({
       }
     }
 
-    fetchMessages();
+    void fetchMessages();
 
     return () => {
       cancelled = true;
@@ -240,10 +240,18 @@ export default function ServerChatArea({
 
   return (
     <div className={styles.chatArea}>
-      <div className={styles.chatHeader}>
-        <span className={styles.hash}>#</span>
-        <h3>{chat.name}</h3>
-      </div>
+      <header className={styles.header}>
+        <span className={styles.avatar}>#</span>
+
+        <div className={styles.headerInfo}>
+          <span className={styles.headerTitle}>
+            {chat.name}
+          </span>
+          <span className={styles.headerSubtitle}>
+            Server channel
+          </span>
+        </div>
+      </header>
 
       <div
         className={styles.messages}
@@ -251,17 +259,18 @@ export default function ServerChatArea({
         onScroll={handleScroll}
       >
         {loading && (
-          <p className={styles.loading}>
+          <div className={styles.stateText}>
             Loading messages...
-          </p>
+          </div>
         )}
 
         {error && (
-          <div className={styles.error}>
+          <div className={styles.stateText}>
             <p>{error}</p>
 
             <button
               type="button"
+              className={styles.retryButton}
               onClick={() => setRetry(prev => prev + 1)}
             >
               Retry
@@ -270,18 +279,20 @@ export default function ServerChatArea({
         )}
 
         {!loading && !error && messages.length === 0 && (
-          <div className={styles.emptyMessages}>
-            <h2>Welcome to #{chat.name}</h2>
+          <div className={styles.emptyState}>
+            <h3>Welcome to #{chat.name}</h3>
             <p>This is the beginning of this chat.</p>
           </div>
         )}
 
         {messages.length > 0 && (
           <MessageList
+            showAvatar
             messages={messages.map(message => ({
               id: message.id,
               content: message.content,
-              isMine: message.isMine
+              isMine: message.isMine,
+              senderImage: message.senderImage
             }))}
           />
         )}

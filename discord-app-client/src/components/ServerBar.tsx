@@ -1,7 +1,7 @@
 import { useState } from "react";
-import type { ServerChatDto } from "../services/serverService";
-import type { FriendDto } from "../services/friendsService";
 import styles from "../css/ServerBar.module.css";
+import type { FriendDto } from "../types/friend";
+import type { ServerChatDto } from "../types/server";
 
 interface ServerBarProps {
   chats: ServerChatDto[];

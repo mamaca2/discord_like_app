@@ -1,6 +1,6 @@
-import { useState } from "react";
-import type { FriendDto } from "../services/friendsService";
+import UserAvatar from "./UserAvatar";
 import styles from "../css/FriendsBar.module.css";
+import type { FriendDto } from "../types/friend";
 
 interface FriendsBarProps {
   friends: FriendDto[];
@@ -17,8 +17,6 @@ export default function FriendsBar({
   onAddFriend,
   onShowRequests,
 }: FriendsBarProps) {
-  const [imageErrors, setImageErrors] = useState<Record<string, boolean>>({});
-
   return (
     <>
       <button
@@ -35,52 +33,35 @@ export default function FriendsBar({
         Friend Requests
       </button>
 
-      {friends.map((friend) => {
-        const showDefaultAvatar =
-          !friend.image || imageErrors[friend.id];
+      {friends.map((friend) => (
+        <button
+          key={friend.id}
+          className={`${styles.friendButton} ${
+            activeFriendId === friend.id ? styles.active : ""
+          }`}
+          onClick={() => onSelectFriend?.(friend.id)}
+        >
+          <div className={styles.avatarContainer}>
+            <UserAvatar
+              userName={friend.userName}
+              image={friend.image}
+              size={36}
+            />
 
-        return (
-          <button
-            key={friend.id}
-            className={`${styles.friendButton} ${
-              activeFriendId === friend.id ? styles.active : ""
-            }`}
-            onClick={() => onSelectFriend?.(friend.id)}
-          >
-            <div className={styles.avatarContainer}>
-              {showDefaultAvatar ? (
-                <div className={styles.defaultAvatar}>
-                  {friend.userName.charAt(0).toUpperCase()}
-                </div>
-              ) : (
-                <img
-                  src={friend.image}
-                  alt={friend.userName}
-                  className={styles.avatar}
-                  onError={() =>
-                    setImageErrors((prev) => ({
-                      ...prev,
-                      [friend.id]: true,
-                    }))
-                  }
-                />
-              )}
+            <span
+              className={`${styles.statusCircle} ${
+                friend.status === "Online"
+                  ? styles.online
+                  : styles.offline
+              }`}
+            />
+          </div>
 
-              <span
-                className={`${styles.statusCircle} ${
-                  friend.status === "Online"
-                    ? styles.online
-                    : styles.offline
-                }`}
-              />
-            </div>
-
-            <span className={styles.username}>
-              {friend.userName}
-            </span>
-          </button>
-        );
-      })}
+          <span className={styles.username}>
+            {friend.userName}
+          </span>
+        </button>
+      ))}
     </>
   );
 }

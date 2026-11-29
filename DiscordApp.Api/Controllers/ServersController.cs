@@ -54,7 +54,7 @@ public class ServersController(
     }
 
     [HttpGet("{serverId}/get-chats")]
-    public async Task<ActionResult<List<ServerChatDto>>> GetServerChatsAsync(
+    public async Task<ActionResult<List<ServerChatDto>>> GetServerChats(
         int serverId)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -81,5 +81,19 @@ public class ServersController(
         return ToActionResult(
             await serverService.GetServerChatMessagesAsync(
                 chatId, serverId, userId, page, pageSize));
+    }
+
+    [HttpGet("{serverId}/member-ids")]
+    public async Task<ActionResult<List<ServerMemberDto>>> GetServerMembers(
+        int serverId)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized();
+        
+        var members = await serverService.GetServerMembersAsync(serverId, userId);
+
+        return ToActionResult(members);
     }
 }

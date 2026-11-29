@@ -1,19 +1,5 @@
 import { CONFIGS } from "../configs";
-
-export interface FriendRequestDto {
-  id: number;
-  senderId: string;
-  senderUserName: string;
-  senderTag: string;
-  senderImage?: string | null;
-
-  receiverId: string;
-  receiverUserName: string;
-  receiverTag: string;
-  receiverImage?: string | null;
-
-  sentAt: string;
-}
+import type { FriendRequestDto } from "../types/friendRequest";
 
 export async function sendFriendRequest(
   token: string,

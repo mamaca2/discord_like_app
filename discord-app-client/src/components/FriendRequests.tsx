@@ -1,5 +1,5 @@
-import type { FriendRequestDto } from "../../services/friendRequestService";
 import styles from "../css/FriendRequests.module.css";
+import type { FriendRequestDto } from "../types/friendRequest";
 
 interface FriendRequestsProps {
   incomingRequests: FriendRequestDto[];

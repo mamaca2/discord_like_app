@@ -17,6 +17,8 @@ export const CONFIGS = {
         `/servers/${serverId}/get-chats`,
       GET_CHAT_MESSAGES: (serverId: number, chatId: number) =>
         `/servers/${serverId}/chats/${chatId}/messages`,
+      GET_MEMBERS_IDS:(serverId: number) =>
+        `/servers/${serverId}/member-ids`,
       INVITE: (serverId: number, friendId: string) =>
         `/server-invite/${serverId}/send/${encodeURIComponent(friendId)}`,
 

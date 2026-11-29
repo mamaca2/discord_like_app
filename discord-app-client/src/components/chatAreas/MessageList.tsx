@@ -6,6 +6,7 @@ export interface MessageDto {
   isMine: boolean;
   sentAt?: string | Date;
   inviteCode?: string | null;
+  senderImage?: string | null;
 }
 
 interface MessageListProps {
@@ -27,7 +28,19 @@ export default function MessageList({
           }`}
         >
           {!message.isMine && showAvatar && (
-            <div className={styles.messageAvatar}>F</div>
+            <div className={styles.messageAvatar}>
+              <span>F</span>
+              {message.senderImage && (
+                <img
+                  src={message.senderImage}
+                  alt="User avatar"
+                  className={styles.avatarImage}
+                  onError={e => {
+                    e.currentTarget.style.display = "none";
+                  }}
+                />
+              )}
+            </div>
           )}
 
           <div className={styles.messageStack}>

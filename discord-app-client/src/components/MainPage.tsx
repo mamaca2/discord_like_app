@@ -9,21 +9,18 @@ import ServerBar from "./ServerBar";
 import {
   getUserServers,
   createServer,
-  type ServerDto,
-  type ServerChatDto,
   getServerChats,
   createServerChat,
   inviteFriendToServer
 } from "../services/serverService";
 
-import { getUserFriends, type FriendDto } from "../services/friendsService";
+import { getUserFriends} from "../services/friendsService";
 
 import {
   acceptFriendRequest,
   declineFriendRequest,
   getIncomingFriendRequests,
   getOutgoingFriendRequests,
-  type FriendRequestDto
 } from "../services/friendRequestService";
 
 import styles from "../css/MainPage.module.css";
@@ -34,6 +31,9 @@ import Settings from "./Settings";
 
 import * as signalR from "@microsoft/signalr";
 import ServerChatArea from "./chatAreas/ServerChatArea";
+import type { ServerChatDto, ServerDto } from "../types/server";
+import type { FriendDto } from "../types/friend";
+import type { FriendRequestDto } from "../types/friendRequest";
 
 interface MainPageProps {
   token: string;
@@ -334,6 +334,7 @@ export default function MainPage({ token, onLogout }: MainPageProps) {
             onAddChat={handleAddChat}
             onSelectChat={handleSelectChat}
             onInviteFriend={handleInviteFriend}
+
           />
         )}
       </aside>

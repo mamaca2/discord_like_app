@@ -1,19 +1,5 @@
 import { CONFIGS } from "../configs";
-
-export type UserStatus = "Online" | "Offline";
-
-export interface FriendDto {
-  id: string;
-  userName: string;
-  tag: string;
-  image?: string;
-  status: UserStatus;
-}
-
-export interface AddFriendDto {
-  username: string;
-  tag: string;
-}
+import type { FriendDto } from "../types/friend";
 
 export async function getUserFriends(token: string): Promise<FriendDto[]> {
   const response = await fetch(`${CONFIGS.API_BASE_URL}${CONFIGS.ENDPOINTS.FRIENDS.BASE}`, {

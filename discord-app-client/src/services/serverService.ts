@@ -1,26 +1,5 @@
 import { CONFIGS } from "../configs";
-
-export interface ServerDto {
-  id: number;
-  name: string;
-  image?: string;
-  ownerId: string;
-  memberCount: number;
-}
-
-export interface ServerChatDto{
-  id: number,
-  name: string,
-  serverId: number
-}
-
-export interface ServerChatMessageDto {
-  id: number;
-  chatId: number;
-  senderId: string;
-  content: string;
-  isMine: boolean;
-}
+import type { ServerChatDto, ServerChatMessageDto, ServerDto, ServerMemberDto } from "../types/server";
 
 export async function getUserServers(token: string): Promise<ServerDto[]> {
   const response = await fetch(`${CONFIGS.API_BASE_URL}${CONFIGS.ENDPOINTS.SERVERS.USER_SERVERS}`, {
@@ -34,7 +13,7 @@ export async function getUserServers(token: string): Promise<ServerDto[]> {
   if (!response.ok) {
     const errorText = await response.text();
     console.error(`API Error (${response.status}):`, errorText);
-    
+
     throw new Error(errorText || `Failed to load user servers (Status: ${response.status})`);
   }
 
@@ -194,4 +173,27 @@ export async function joinServer(
     const errorText = await response.text();
     throw new Error(errorText || `Failed to join server (${response.status})`);
   }
+}
+
+export async function getServerMembers(
+  token: string,
+  serverId: number
+) : Promise<ServerMemberDto[]> {
+  const response = await fetch(
+    `${CONFIGS.API_BASE_URL}${CONFIGS.ENDPOINTS.SERVERS.GET_MEMBERS_IDS(serverId)}`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    }
+  );
+
+  if(!response.ok){
+    const errorText = await response.text();
+    throw new Error(errorText || `Failed to get server members ids`);
+  }
+
+  const data = await response.json();
+  return data.value ?? data;
 }

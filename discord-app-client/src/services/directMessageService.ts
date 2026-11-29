@@ -1,13 +1,5 @@
 import { CONFIGS } from "../configs";
-
-export interface DirectMessageResponseDto {
-    id: number;
-    senderId: string;
-    receiverId: string;
-    content: string;
-    sentAt: Date;
-    inviteCode?: string | null;
-}
+import type { DirectMessageResponseDto } from "../types/message";
 
 export async function getConversation(
     token: string,

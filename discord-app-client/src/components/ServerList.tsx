@@ -1,8 +1,7 @@
-
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import type { ServerDto } from "../../services/serverService";
 import styles from "../css/ServerList.module.css";
+import type { ServerDto } from "../types/server";
 
 interface ServerListProps {
   servers: ServerDto[];

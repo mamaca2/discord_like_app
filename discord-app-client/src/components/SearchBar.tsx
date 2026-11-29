@@ -8,10 +8,9 @@ import {
 
 import {
   sendFriendRequest,
-  type FriendRequestDto
 } from "../services/friendRequestService";
-
-import type { FriendDto } from "../services/friendsService";
+import type { FriendDto } from "../types/friend";
+import type { FriendRequestDto } from "../types/friendRequest";
 
 interface SearchBarProps {
   token: string;

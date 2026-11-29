@@ -3,16 +3,19 @@ import type { HubConnection } from "@microsoft/signalr";
 
 import {
   getConversation,
-  type DirectMessageResponseDto
 } from "../../services/directMessageService";
 
+import UserAvatar from "../UserAvatar";
 import MessageInput from "./MessageInput";
 import MessageList from "./MessageList";
 
 import styles from "../../css/chatAreaCss/ChatArea.module.css";
+import type { DirectMessageResponseDto } from "../../types/message";
 
 interface DirectMessageAreaProps {
   friendId: string;
+  friendName?: string;
+  friendImage?: string | null;
   token: string;
   connection: HubConnection | null;
   onSendMessage: (friendId: string, content: string) => Promise<void>;
@@ -21,6 +24,8 @@ interface DirectMessageAreaProps {
 
 export default function DirectMessageArea({
   friendId,
+  friendName,
+  friendImage,
   token,
   connection,
   onSendMessage,
@@ -136,11 +141,20 @@ export default function DirectMessageArea({
           className={styles.profileButton}
           onClick={() => onProfileClicked(friendId)}
         >
-          <span className={styles.avatar}>F</span>
+          <UserAvatar
+            userName={friendName ?? "Friend"}
+            image={friendImage}
+            size={38}
+          />
 
           <div className={styles.headerInfo}>
-            <span className={styles.headerTitle}>Friend</span>
-            <span className={styles.headerSubtitle}>Direct message</span>
+            <span className={styles.headerTitle}>
+              {friendName ?? "Friend"}
+            </span>
+
+            <span className={styles.headerSubtitle}>
+              Direct message
+            </span>
           </div>
         </button>
       </header>
@@ -167,7 +181,12 @@ export default function DirectMessageArea({
               content: message.content,
               isMine: message.senderId !== friendId,
               sentAt: message.sentAt,
-              inviteCode: message.inviteCode
+              inviteCode: message.inviteCode,
+              senderName: friendName ?? "Friend",
+              senderImage:
+                message.senderId === friendId
+                  ? friendImage
+                  : undefined
             }))}
           />
         )}
