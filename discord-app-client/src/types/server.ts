@@ -25,5 +25,5 @@ export interface ServerMemberDto{
   id: string;
   userName: string;
   image?: string | null;
-  Role: string;
+  role: string;
 }

@@ -16,20 +16,28 @@ import MessageInput from "./MessageInput";
 import MessageList from "./MessageList";
 
 import styles from "../../css/chatAreaCss/ChatArea.module.css";
-import type { ServerChatDto, ServerChatMessageDto } from "../../types/server";
+
+import type {
+  ServerChatDto,
+  ServerChatMessageDto,
+  ServerMemberDto
+} from "../../types/server";
 
 interface ServerChatAreaProps {
   chat: ServerChatDto;
   token: string;
+  serverMembers: ServerMemberDto[];
 }
 
 const PAGE_SIZE = 20;
 
 export default function ServerChatArea({
   chat,
-  token
+  token,
+  serverMembers
 }: ServerChatAreaProps) {
   const [messages, setMessages] = useState<ServerChatMessageDto[]>([]);
+
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(true);
@@ -148,13 +156,20 @@ export default function ServerChatArea({
       if (cancelled) return;
 
       try {
-        await hub.invoke("JoinChat", chat.serverId, chat.id);
+        await hub.invoke(
+          "JoinChat",
+          chat.serverId,
+          chat.id
+        );
 
         if (!cancelled) {
           setConnected(true);
         }
       } catch (error) {
-        console.error("Failed to rejoin chat:", error);
+        console.error(
+          "Failed to rejoin chat:",
+          error
+        );
       }
     });
 
@@ -162,7 +177,11 @@ export default function ServerChatArea({
       .then(async () => {
         if (cancelled) return;
 
-        await hub.invoke("JoinChat", chat.serverId, chat.id);
+        await hub.invoke(
+          "JoinChat",
+          chat.serverId,
+          chat.id
+        );
 
         if (!cancelled) {
           hubRef.current = hub;
@@ -171,13 +190,17 @@ export default function ServerChatArea({
       })
       .catch(error => {
         if (!cancelled) {
-          console.error("Server chat connection failed:", error);
+          console.error(
+            "Server chat connection failed:",
+            error
+          );
         }
       });
 
     return () => {
       cancelled = true;
       hubRef.current = null;
+
       hub.off("ReceiveChatMessage", receiveMessage);
 
       void startPromise.then(() => hub.stop());
@@ -194,7 +217,9 @@ export default function ServerChatArea({
       container.scrollTop = container.scrollHeight;
     } else if (previous) {
       container.scrollTop =
-        container.scrollHeight - previous.height + previous.top;
+        container.scrollHeight -
+        previous.height +
+        previous.top;
     }
 
     scrollRef.current = null;
@@ -226,7 +251,10 @@ export default function ServerChatArea({
   const handleSendMessage = async (content: string) => {
     const hub = hubRef.current;
 
-    if (hub?.state !== signalR.HubConnectionState.Connected) {
+    if (
+      hub?.state !==
+      signalR.HubConnectionState.Connected
+    ) {
       throw new Error("SignalR is not connected");
     }
 
@@ -247,6 +275,7 @@ export default function ServerChatArea({
           <span className={styles.headerTitle}>
             {chat.name}
           </span>
+
           <span className={styles.headerSubtitle}>
             Server channel
           </span>
@@ -278,22 +307,34 @@ export default function ServerChatArea({
           </div>
         )}
 
-        {!loading && !error && messages.length === 0 && (
-          <div className={styles.emptyState}>
-            <h3>Welcome to #{chat.name}</h3>
-            <p>This is the beginning of this chat.</p>
-          </div>
-        )}
+        {!loading &&
+          !error &&
+          messages.length === 0 && (
+            <div className={styles.emptyState}>
+              <h3>Welcome to #{chat.name}</h3>
+              <p>
+                This is the beginning of this chat.
+              </p>
+            </div>
+          )}
 
         {messages.length > 0 && (
           <MessageList
             showAvatar
-            messages={messages.map(message => ({
-              id: message.id,
-              content: message.content,
-              isMine: message.isMine,
-              senderImage: message.senderImage
-            }))}
+            messages={messages.map(message => {
+              const sender = serverMembers.find(
+                member => member.id === message.senderId
+              );
+
+              return {
+                id: message.id,
+                content: message.content,
+                isMine: message.isMine,
+                senderName: sender?.userName ?? "User",
+                senderImage:
+                  sender?.image ?? message.senderImage
+              };
+            })}
           />
         )}
       </div>

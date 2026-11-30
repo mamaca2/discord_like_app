@@ -1,26 +1,33 @@
-import { useState, useEffect } from "react";
+import {
+  useState,
+  useEffect,
+  useRef,
+  type PointerEvent as ReactPointerEvent
+} from "react";
 
 import { ServerList } from "./ServerList";
 import FriendsBar from "./FriendsBar";
 import DirectMessageArea from "./chatAreas/DirectMessageArea";
 import { SearchBar } from "./SearchBar";
 import ServerBar from "./ServerBar";
+import ServerMembersBar from "./ServerMembersBar";
 
 import {
   getUserServers,
   createServer,
   getServerChats,
   createServerChat,
-  inviteFriendToServer
+  inviteFriendToServer,
+  getServerMembers
 } from "../services/serverService";
 
-import { getUserFriends} from "../services/friendsService";
+import { getUserFriends } from "../services/friendsService";
 
 import {
   acceptFriendRequest,
   declineFriendRequest,
   getIncomingFriendRequests,
-  getOutgoingFriendRequests,
+  getOutgoingFriendRequests
 } from "../services/friendRequestService";
 
 import styles from "../css/MainPage.module.css";
@@ -31,7 +38,13 @@ import Settings from "./Settings";
 
 import * as signalR from "@microsoft/signalr";
 import ServerChatArea from "./chatAreas/ServerChatArea";
-import type { ServerChatDto, ServerDto } from "../types/server";
+
+import type {
+  ServerChatDto,
+  ServerDto,
+  ServerMemberDto
+} from "../types/server";
+
 import type { FriendDto } from "../types/friend";
 import type { FriendRequestDto } from "../types/friendRequest";
 
@@ -49,19 +62,35 @@ type ActiveContent =
   | { type: "settings" }
   | { type: "empty" };
 
-export default function MainPage({ token, onLogout }: MainPageProps) {
-  const [activeServerId, setActiveServerId] = useState<number | null>(null);
-  const [activeBar, setActiveBar] = useState<ActiveBar>("friends");
+const MIN_MEMBERS_WIDTH = 180;
+const MAX_MEMBERS_WIDTH = 450;
 
-  const [activeContent, setActiveContent] = useState<ActiveContent>({
-    type: "empty"
-  });
+export default function MainPage({
+  token,
+  onLogout
+}: MainPageProps) {
+  const [activeServerId, setActiveServerId] =
+    useState<number | null>(null);
+
+  const [activeBar, setActiveBar] =
+    useState<ActiveBar>("friends");
+
+  const [activeContent, setActiveContent] =
+    useState<ActiveContent>({
+      type: "empty"
+    });
 
   const activeFriendId =
-    activeContent.type === "chat" ? activeContent.friendId : null;
+    activeContent.type === "chat"
+      ? activeContent.friendId
+      : null;
 
   const [servers, setServers] = useState<ServerDto[]>([]);
   const [friends, setFriends] = useState<FriendDto[]>([]);
+
+  const selectedFriend = friends.find(
+    friend => friend.id === activeFriendId
+  );
 
   const [incomingFriendRequests, setIncomingFriendRequests] =
     useState<FriendRequestDto[]>([]);
@@ -72,6 +101,22 @@ export default function MainPage({ token, onLogout }: MainPageProps) {
   const [chatsByServer, setChatsByServer] = useState<
     Map<number, ServerChatDto[]>
   >(new Map());
+
+  const [serverMembers, setServerMembers] =
+    useState<ServerMemberDto[]>([]);
+
+  const [membersLoading, setMembersLoading] = useState(false);
+  const [membersError, setMembersError] =
+    useState<string | null>(null);
+
+  const [membersWidth, setMembersWidth] = useState(240);
+
+  const layoutRef = useRef<HTMLDivElement>(null);
+
+  const resizeRef = useRef<{
+    startX: number;
+    startWidth: number;
+  } | null>(null);
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -108,7 +153,11 @@ export default function MainPage({ token, onLogout }: MainPageProps) {
 
         const results = await Promise.all(
           userServers.map(async server => {
-            const chats = await getServerChats(token, server.id);
+            const chats = await getServerChats(
+              token,
+              server.id
+            );
+
             return [server.id, chats] as const;
           })
         );
@@ -116,11 +165,12 @@ export default function MainPage({ token, onLogout }: MainPageProps) {
         if (isMounted) {
           setChatsByServer(new Map(results));
         }
-
       } catch (error) {
         if (isMounted) {
           setError(
-            error instanceof Error ? error.message : "Failed to load data"
+            error instanceof Error
+              ? error.message
+              : "Failed to load data"
           );
         }
       } finally {
@@ -130,12 +180,52 @@ export default function MainPage({ token, onLogout }: MainPageProps) {
       }
     }
 
-    fetchData();
+    void fetchData();
 
     return () => {
       isMounted = false;
     };
   }, [token]);
+
+  useEffect(() => {
+    if (activeServerId === null) {
+      setServerMembers([]);
+      setMembersLoading(false);
+      setMembersError(null);
+      return;
+    }
+
+    let cancelled = false;
+
+    setServerMembers([]);
+    setMembersLoading(true);
+    setMembersError(null);
+
+    getServerMembers(token, activeServerId)
+      .then(members => {
+        if (!cancelled) {
+          setServerMembers(members);
+        }
+      })
+      .catch(error => {
+        if (!cancelled) {
+          setMembersError(
+            error instanceof Error
+              ? error.message
+              : "Failed to load server members"
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setMembersLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token, activeServerId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -156,7 +246,10 @@ export default function MainPage({ token, onLogout }: MainPageProps) {
       })
       .catch(error => {
         if (!cancelled) {
-          console.error("SignalR connection failed:", error);
+          console.error(
+            "SignalR connection failed:",
+            error
+          );
         }
       });
 
@@ -169,6 +262,12 @@ export default function MainPage({ token, onLogout }: MainPageProps) {
   const handleSelectFriends = () => {
     setActiveBar("friends");
     setActiveServerId(null);
+
+    setActiveContent(current =>
+      current.type === "serverChat"
+        ? { type: "empty" }
+        : current
+    );
   };
 
   const handleSelectServer = (serverId: number) => {
@@ -199,8 +298,13 @@ export default function MainPage({ token, onLogout }: MainPageProps) {
     setActiveContent({ type: "serverChat", chat });
   };
 
-  const appendOutgoingFriendRequests = (request: FriendRequestDto) => {
-    setOutgoingFriendRequests(prev => [...prev, request]);
+  const appendOutgoingFriendRequests = (
+    request: FriendRequestDto
+  ) => {
+    setOutgoingFriendRequests(prev => [
+      ...prev,
+      request
+    ]);
   };
 
   const handleAcceptRequest = async (requestId: number) => {
@@ -234,9 +338,16 @@ export default function MainPage({ token, onLogout }: MainPageProps) {
     );
   };
 
-  const handleAddServer = async (name: string, image: File | null) => {
+  const handleAddServer = async (
+    name: string,
+    image: File | null
+  ) => {
     try {
-      const serverDto = await createServer(token, name, image);
+      const serverDto = await createServer(
+        token,
+        name,
+        image
+      );
 
       setServers(prev => [...prev, serverDto]);
     } catch (error) {
@@ -244,8 +355,14 @@ export default function MainPage({ token, onLogout }: MainPageProps) {
     }
   };
 
-  const handleSendMessage = async (friendId: string, content: string) => {
-    if (connection?.state !== signalR.HubConnectionState.Connected) {
+  const handleSendMessage = async (
+    friendId: string,
+    content: string
+  ) => {
+    if (
+      connection?.state !==
+      signalR.HubConnectionState.Connected
+    ) {
       throw new Error("SignalR is not connected");
     }
 
@@ -260,32 +377,104 @@ export default function MainPage({ token, onLogout }: MainPageProps) {
 
     const serverId = activeServerId;
 
-    const newChat = await createServerChat(token, serverId, name);
+    const newChat = await createServerChat(
+      token,
+      serverId,
+      name
+    );
 
     setChatsByServer(prev => {
       const updated = new Map(prev);
       const chats = updated.get(serverId) ?? [];
 
-      updated.set(serverId, [...chats, newChat]);
+      updated.set(serverId, [
+        ...chats,
+        newChat
+      ]);
 
       return updated;
     });
   };
+
   const handleInviteFriend = async (friendId: string) => {
     if (activeServerId === null) return;
 
-    await inviteFriendToServer(token, activeServerId, friendId);
+    await inviteFriendToServer(
+      token,
+      activeServerId,
+      friendId
+    );
+  };
+
+  const limitWidth = (width: number) => {
+    const layoutWidth =
+      layoutRef.current?.clientWidth ?? 0;
+
+    const maxWidth = layoutWidth
+      ? Math.max(
+          MIN_MEMBERS_WIDTH,
+          Math.min(
+            MAX_MEMBERS_WIDTH,
+            layoutWidth - 300
+          )
+        )
+      : MAX_MEMBERS_WIDTH;
+
+    return Math.max(
+      MIN_MEMBERS_WIDTH,
+      Math.min(maxWidth, width)
+    );
+  };
+
+  const handleResizeStart = (
+    event: ReactPointerEvent<HTMLDivElement>
+  ) => {
+    event.preventDefault();
+
+    resizeRef.current = {
+      startX: event.clientX,
+      startWidth: membersWidth
+    };
+
+    event.currentTarget.setPointerCapture(
+      event.pointerId
+    );
+  };
+
+  const handleResizeMove = (
+    event: ReactPointerEvent<HTMLDivElement>
+  ) => {
+    if (!resizeRef.current) return;
+
+    const difference =
+      resizeRef.current.startX - event.clientX;
+
+    setMembersWidth(
+      limitWidth(
+        resizeRef.current.startWidth + difference
+      )
+    );
+  };
+
+  const handleResizeEnd = () => {
+    resizeRef.current = null;
   };
 
   if (isLoading) {
-    return <div className={styles.container}>Loading...</div>;
+    return (
+      <div className={styles.container}>
+        Loading...
+      </div>
+    );
   }
 
   if (error) {
     return (
       <div className={styles.container}>
         <p>{error}</p>
-        <button onClick={onLogout}>Log out</button>
+        <button onClick={onLogout}>
+          Log out
+        </button>
       </div>
     );
   }
@@ -319,57 +508,117 @@ export default function MainPage({ token, onLogout }: MainPageProps) {
             friends={friends}
             incomingRequests={incomingFriendRequests}
             outgoingRequests={outgoingFriendRequests}
-            appendOutgoingFriendRequests={appendOutgoingFriendRequests}
+            appendOutgoingFriendRequests={
+              appendOutgoingFriendRequests
+            }
             onAcceptRequest={handleAcceptRequest}
             onDeclineRequest={handleDeclineRequest}
             onCancelRequest={handleCancelRequest}
           />
         )}
 
-        {activeBar === "server" && activeServerId !== null && (
-          <ServerBar
-            key={activeServerId}
-            chats={chatsByServer.get(activeServerId) ?? []}
-            friends={friends}
-            onAddChat={handleAddChat}
-            onSelectChat={handleSelectChat}
-            onInviteFriend={handleInviteFriend}
-
-          />
-        )}
+        {activeBar === "server" &&
+          activeServerId !== null && (
+            <ServerBar
+              key={activeServerId}
+              chats={
+                chatsByServer.get(activeServerId) ?? []
+              }
+              friends={friends}
+              onAddChat={handleAddChat}
+              onSelectChat={handleSelectChat}
+              onInviteFriend={handleInviteFriend}
+            />
+          )}
       </aside>
 
-      {activeContent.type === "friendRequests" && (
-        <FriendRequests
-          incomingRequests={incomingFriendRequests}
-          outgoingRequests={outgoingFriendRequests}
-          onAccept={handleAcceptRequest}
-          onDecline={handleDeclineRequest}
-        />
-      )}
+      <div
+        ref={layoutRef}
+        className={styles.contentLayout}
+      >
+        <div className={styles.contentMain}>
+          {activeContent.type === "friendRequests" && (
+            <FriendRequests
+              incomingRequests={incomingFriendRequests}
+              outgoingRequests={outgoingFriendRequests}
+              onAccept={handleAcceptRequest}
+              onDecline={handleDeclineRequest}
+            />
+          )}
 
-      {activeContent.type === "settings" && (
-        <Settings onLogout={onLogout} />
-      )}
+          {activeContent.type === "settings" && (
+            <Settings onLogout={onLogout} />
+          )}
 
-      {activeContent.type === "chat" && (
-        <DirectMessageArea
-          key={activeContent.friendId}
-          friendId={activeContent.friendId}
-          token={token}
-          connection={connection}
-          onSendMessage={handleSendMessage}
-          onProfileClicked={handleSelectFriend}
-        />
-      )}
+          {activeContent.type === "chat" && (
+            <DirectMessageArea
+              key={activeContent.friendId}
+              friendId={activeContent.friendId}
+              friendName={selectedFriend?.userName}
+              friendImage={selectedFriend?.image}
+              token={token}
+              connection={connection}
+              onSendMessage={handleSendMessage}
+              onProfileClicked={handleSelectFriend}
+            />
+          )}
 
-      {activeContent.type === "serverChat" && (
-        <ServerChatArea
-          key={activeContent.chat.id}
-          chat={activeContent.chat}
-          token={token}
-        />
-      )}
+          {activeContent.type === "serverChat" && (
+            <ServerChatArea
+              key={activeContent.chat.id}
+              chat={activeContent.chat}
+              token={token}
+              serverMembers={serverMembers}
+            />
+          )}
+        </div>
+
+        {activeBar === "server" &&
+          activeServerId !== null && (
+            <>
+              <div
+                className={styles.resizeHandle}
+                role="separator"
+                aria-label="Resize members sidebar"
+                aria-orientation="vertical"
+                aria-valuemin={MIN_MEMBERS_WIDTH}
+                aria-valuemax={MAX_MEMBERS_WIDTH}
+                aria-valuenow={membersWidth}
+                tabIndex={0}
+                onPointerDown={handleResizeStart}
+                onPointerMove={handleResizeMove}
+                onPointerUp={handleResizeEnd}
+                onPointerCancel={handleResizeEnd}
+                onKeyDown={event => {
+                  if (event.key === "ArrowLeft") {
+                    event.preventDefault();
+                    setMembersWidth(width =>
+                      limitWidth(width + 10)
+                    );
+                  } else if (
+                    event.key === "ArrowRight"
+                  ) {
+                    event.preventDefault();
+                    setMembersWidth(width =>
+                      limitWidth(width - 10)
+                    );
+                  }
+                }}
+              />
+
+              <div
+                className={styles.membersPanel}
+                style={{ width: membersWidth }}
+              >
+                <ServerMembersBar
+                  members={serverMembers}
+                  loading={membersLoading}
+                  error={membersError}
+                />
+              </div>
+            </>
+          )}
+      </div>
     </div>
   );
 }
