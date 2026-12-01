@@ -24,6 +24,8 @@ public class AppDbContext : IdentityDbContext<User>, IAppDbContext
     public DbSet<ServerChat> ServerChats { get; set; }
     public DbSet<ServerChatMessage> ServerChatMessages { get; set; }
 
+    public DbSet<ActiveDirectCall> activeDirectCalls { get; set; }
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);

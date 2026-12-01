@@ -1,0 +1,22 @@
+.callPanel {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    background: #232428;
+    color: white;
+    flex-shrink: 0;
+}
+
+.endCallButton {
+    background: #da373c;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 10px 20px;
+    cursor: pointer;
+}
+
+.endCallButton:hover {
+    background: #a12828;
+}

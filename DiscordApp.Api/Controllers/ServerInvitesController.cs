@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using DiscordApp.Api.Hubs;
+using DiscordApp.Api.Hubs.Messaging;
 using DiscordApp.Application.DTOs.ChatDTOs;
 using DiscordApp.Application.DTOs.ServerDTOs;
 using DiscordApp.Application.DTOs.ServerDTOs.InviteDTOs;

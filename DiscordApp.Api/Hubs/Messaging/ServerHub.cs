@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 
-namespace DiscordApp.Api.Hubs;
+namespace DiscordApp.Api.Hubs.Messaging;
 
 [Authorize]
 public class ServerHub(IAppDbContext dbContext) : Hub

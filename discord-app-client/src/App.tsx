@@ -4,7 +4,7 @@ import './App.css'
 
 import LoginPage from './components/authentication/LoginPage'
 import RegisterPage from './components/authentication/RegisterPage'
-import MainPage from './components/MainPage'
+import MainPage from './components/mainPage/MainPage'
 import InvitePage from './components/chatAreas/InvitePage'
 
 function App() {

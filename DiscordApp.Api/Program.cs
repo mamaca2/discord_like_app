@@ -2,14 +2,15 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using DiscordApp.Api.Hubs;
+using DiscordApp.Api.Hubs.Calling;
+using DiscordApp.Api.Hubs.Messaging;
 using DiscordApp.Application.contracts;
 using DiscordApp.Application.Interfaces;
 using DiscordApp.Application.Services;
 using DiscordApp.Application.Services.AuthenticationServices;
+using DiscordApp.Application.Services.CallingServices;
 using DiscordApp.Application.Services.ChatServices;
 using DiscordApp.Application.Services.UserSearchServices;
-using DiscordApp.Application.Validators;
 using DiscordApp.Domain.Models;
 using DiscordApp.Infrastructure.DB;
 using DiscordApp.Infrastructure.Email;
@@ -164,7 +165,8 @@ builder.Services
 
                 if (!string.IsNullOrEmpty(accessToken) &&
                     (path.StartsWithSegments("/hubs/direct-messages") ||
-                     path.StartsWithSegments("/hubs/server-chats")))
+                     path.StartsWithSegments("/hubs/server-chats") ||
+                     path.StartsWithSegments("/hubs/direct-calls")))
                 {
                     context.Token = accessToken;
                 }
@@ -216,6 +218,9 @@ builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 builder.Services.AddScoped<IServerService, ServerService>();
 builder.Services.AddScoped<IServerInviteService, ServerInviteService>();
 builder.Services.AddScoped<IDirectMessageService, DirectMessagesService>();
+
+builder.Services.AddSingleton<DirectCallStore>();
+builder.Services.AddScoped<IDirectCallService, DirectCallService>();
 
 // =============================
 // SignalR
@@ -296,5 +301,6 @@ app.MapControllers();
 
 app.MapHub<DirectMessageHub>("/hubs/direct-messages");
 app.MapHub<ServerHub>("/hubs/server-chats");
+app.MapHub<DirectCallHub>("/hubs/direct-calls");
 
 app.Run();

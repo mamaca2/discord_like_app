@@ -5,12 +5,14 @@ import {
   type PointerEvent as ReactPointerEvent
 } from "react";
 
-import { ServerList } from "./ServerList";
-import FriendsBar from "./FriendsBar";
-import DirectMessageArea from "./chatAreas/DirectMessageArea";
-import { SearchBar } from "./SearchBar";
-import ServerBar from "./ServerBar";
-import ServerMembersBar from "./ServerMembersBar";
+import { ServerList } from "../ServerList";
+import FriendsBar from "../FriendsBar";
+import DirectMessageArea from "../chatAreas/DirectMessageArea";
+import { SearchBar } from "../SearchBar";
+import ServerBar from "../ServerBar";
+import ServerMembersBar from "../ServerMembersBar";
+import IncomingCall from "../calls/IncomingCall";
+import ActiveCall from "../calls/ActiveCall";
 
 import {
   getUserServers,
@@ -19,34 +21,36 @@ import {
   createServerChat,
   inviteFriendToServer,
   getServerMembers
-} from "../services/serverService";
+} from "../../services/serverService";
 
-import { getUserFriends } from "../services/friendsService";
+import { getUserFriends } from "../../services/friendsService";
 
 import {
   acceptFriendRequest,
   declineFriendRequest,
   getIncomingFriendRequests,
   getOutgoingFriendRequests
-} from "../services/friendRequestService";
+} from "../../services/friendRequestService";
 
-import styles from "../css/MainPage.module.css";
-import middleStyles from "../css/MiddleBar.module.css";
+import { useDirectCall } from "../hooks/useDirectCall";
 
-import { FriendRequests } from "./FriendRequests";
-import Settings from "./Settings";
+import styles from "../../css/MainPageCss/MainPage.module.css";
+import middleStyles from "../../css/MiddleBar.module.css";
+
+import { FriendRequests } from "../FriendRequests";
+import Settings from "../Settings";
 
 import * as signalR from "@microsoft/signalr";
-import ServerChatArea from "./chatAreas/ServerChatArea";
+import ServerChatArea from "../chatAreas/ServerChatArea";
 
 import type {
   ServerChatDto,
   ServerDto,
   ServerMemberDto
-} from "../types/server";
+} from "../../types/server";
 
-import type { FriendDto } from "../types/friend";
-import type { FriendRequestDto } from "../types/friendRequest";
+import type { FriendDto } from "../../types/friend";
+import type { FriendRequestDto } from "../../types/friendRequest";
 
 interface MainPageProps {
   token: string;
@@ -106,6 +110,7 @@ export default function MainPage({
     useState<ServerMemberDto[]>([]);
 
   const [membersLoading, setMembersLoading] = useState(false);
+
   const [membersError, setMembersError] =
     useState<string | null>(null);
 
@@ -123,6 +128,20 @@ export default function MainPage({
 
   const [connection, setConnection] =
     useState<signalR.HubConnection | null>(null);
+
+  const {
+    callConnection,
+    incomingCall,
+    currentCall,
+    remoteStream,
+    handleAcceptCall,
+    handleRejectCall,
+    handleEndCall
+  } = useDirectCall(token);
+
+  const caller = friends.find(
+    friend => friend.id === incomingCall?.callerId
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -307,7 +326,9 @@ export default function MainPage({
     ]);
   };
 
-  const handleAcceptRequest = async (requestId: number) => {
+  const handleAcceptRequest = async (
+    requestId: number
+  ) => {
     await acceptFriendRequest(token, requestId);
 
     setIncomingFriendRequests(prev =>
@@ -316,13 +337,16 @@ export default function MainPage({
 
     try {
       const updatedFriends = await getUserFriends(token);
+
       setFriends(updatedFriends);
     } catch (error) {
       console.error("Failed to refresh friends:", error);
     }
   };
 
-  const handleDeclineRequest = async (requestId: number) => {
+  const handleDeclineRequest = async (
+    requestId: number
+  ) => {
     await declineFriendRequest(token, requestId);
 
     setIncomingFriendRequests(prev =>
@@ -330,7 +354,9 @@ export default function MainPage({
     );
   };
 
-  const handleCancelRequest = async (requestId: number) => {
+  const handleCancelRequest = async (
+    requestId: number
+  ) => {
     await declineFriendRequest(token, requestId);
 
     setOutgoingFriendRequests(prev =>
@@ -396,7 +422,9 @@ export default function MainPage({
     });
   };
 
-  const handleInviteFriend = async (friendId: string) => {
+  const handleInviteFriend = async (
+    friendId: string
+  ) => {
     if (activeServerId === null) return;
 
     await inviteFriendToServer(
@@ -472,6 +500,7 @@ export default function MainPage({
     return (
       <div className={styles.container}>
         <p>{error}</p>
+
         <button onClick={onLogout}>
           Log out
         </button>
@@ -481,6 +510,16 @@ export default function MainPage({
 
   return (
     <div className={styles.container}>
+      {incomingCall && (
+        <IncomingCall
+          call={incomingCall}
+          callerName={caller?.userName ?? "Unknown user"}
+          callerImage={caller?.image}
+          onAccept={handleAcceptCall}
+          onReject={handleRejectCall}
+        />
+      )}
+
       <ServerList
         servers={servers}
         activeServerId={activeServerId}
@@ -537,6 +576,14 @@ export default function MainPage({
         className={styles.contentLayout}
       >
         <div className={styles.contentMain}>
+          {currentCall && (
+            <ActiveCall
+              call={currentCall}
+              remoteStream={remoteStream}
+              onEndCall={handleEndCall}
+            />
+          )}
+
           {activeContent.type === "friendRequests" && (
             <FriendRequests
               incomingRequests={incomingFriendRequests}
@@ -558,6 +605,7 @@ export default function MainPage({
               friendImage={selectedFriend?.image}
               token={token}
               connection={connection}
+              callConnection={callConnection}
               onSendMessage={handleSendMessage}
               onProfileClicked={handleSelectFriend}
             />
@@ -592,6 +640,7 @@ export default function MainPage({
                 onKeyDown={event => {
                   if (event.key === "ArrowLeft") {
                     event.preventDefault();
+
                     setMembersWidth(width =>
                       limitWidth(width + 10)
                     );
@@ -599,6 +648,7 @@ export default function MainPage({
                     event.key === "ArrowRight"
                   ) {
                     event.preventDefault();
+
                     setMembersWidth(width =>
                       limitWidth(width - 10)
                     );

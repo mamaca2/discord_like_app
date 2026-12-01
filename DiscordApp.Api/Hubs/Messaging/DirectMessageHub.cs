@@ -3,7 +3,7 @@ using DiscordApp.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 
-namespace DiscordApp.Api.Hubs;
+namespace DiscordApp.Api.Hubs.Messaging;
 
 [Authorize]
 public class DirectMessageHub(

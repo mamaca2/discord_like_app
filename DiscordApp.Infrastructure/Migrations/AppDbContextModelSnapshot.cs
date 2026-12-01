@@ -22,6 +22,30 @@ namespace DiscordApp.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("DiscordApp.Domain.Models.ActiveDirectCall", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CallerId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsAccepted")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsVideo")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("ReceiverId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("activeDirectCalls");
+                });
+
             modelBuilder.Entity("DiscordApp.Domain.Models.DirectMessage", b =>
                 {
                     b.Property<int>("Id")
@@ -30,9 +54,18 @@ namespace DiscordApp.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("CallDurationSeconds")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("CallOutcome")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Content")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<int>("MessageType")
+                        .HasColumnType("integer");
 
                     b.Property<string>("ReceiverId")
                         .IsRequired()

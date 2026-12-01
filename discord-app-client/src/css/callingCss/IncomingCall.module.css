@@ -1,0 +1,63 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.popup {
+  background: #2b2d31;
+  color: white;
+  width: 320px;
+  padding: 32px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
+.popup h2 {
+  margin: 0;
+}
+
+.popup p {
+  margin: 0;
+  color: #b5bac1;
+}
+
+.actions {
+  display: flex;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.acceptButton,
+.rejectButton {
+  padding: 12px 24px;
+  border: none;
+  border-radius: 8px;
+  color: white;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.acceptButton {
+  background: #248046;
+}
+
+.acceptButton:hover {
+  background: #1a6334;
+}
+
+.rejectButton {
+  background: #da373c;
+}
+
+.rejectButton:hover {
+  background: #a12828;
+}

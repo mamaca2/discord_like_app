@@ -18,6 +18,7 @@ public interface IAppDbContext
 
     DbSet<ServerChat> ServerChats { get; }
     DbSet<ServerChatMessage> ServerChatMessages { get; }
+    DbSet<ActiveDirectCall> activeDirectCalls{ get; }
 
     Task<int> SaveChangesAsync(
         CancellationToken cancellationToken = default);
