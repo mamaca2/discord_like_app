@@ -1,17 +1,13 @@
 import { useCallback, useRef, useState } from "react";
 
-export function waitForIce(
-    peer: RTCPeerConnection
-): Promise<void> {
+export function waitForIce(peer: RTCPeerConnection): Promise<void> {
     if (peer.iceGatheringState === "complete") {
         return Promise.resolve();
     }
 
     return new Promise((resolve, reject) => {
         const handler = () => {
-            if (peer.iceGatheringState !== "complete") {
-                return;
-            }
+            if (peer.iceGatheringState !== "complete") return;
 
             clearTimeout(timeout);
 
@@ -19,6 +15,8 @@ export function waitForIce(
                 "icegatheringstatechange",
                 handler
             );
+
+            console.log("ICE gathering completed");
 
             resolve();
         };
@@ -30,7 +28,7 @@ export function waitForIce(
             );
 
             reject(new Error("ICE gathering timed out"));
-        }, 15000);
+        }, 30000);
 
         peer.addEventListener(
             "icegatheringstatechange",
@@ -52,13 +50,16 @@ export function useWebRTC() {
         useState<MediaStream | null>(null);
 
     const closePeerConnection = useCallback(() => {
-        localStreamRef.current
-            ?.getTracks()
-            .forEach(track => track.stop());
+        console.log("Closing WebRTC connection");
+
+        localStreamRef.current?.getTracks().forEach(track => {
+            track.stop();
+        });
 
         localStreamRef.current = null;
 
         const peer = peerConnectionRef.current;
+
         peerConnectionRef.current = null;
 
         peer?.close();
@@ -67,35 +68,95 @@ export function useWebRTC() {
     }, []);
 
     const initializePeerConnection = useCallback(async () => {
+        console.log("Initializing WebRTC...");
+
         const peer = new RTCPeerConnection({
             iceServers: [
                 {
-                    urls: "stun:stun.l.google.com:19302"
+                    urls: "turn:aws-global-1.c.rstream.io:3478?transport=udp",
+                    username: "v1:1796203735:api:-:27a7f1d3f763b607d318038c",
+                    credential: "xGsPrFIXHAccQjg/xt4sxo+OvflsP2poHAweAQiHPbI="
                 }
-            ]
+            ],
+            iceTransportPolicy: "relay"
         });
 
         peerConnectionRef.current = peer;
 
-        peer.ontrack = event => {
-            if (peerConnectionRef.current !== peer) {
-                return;
+        peer.onicecandidate = event => {
+            if (event.candidate) {
+                console.log(
+                    "ICE candidate:",
+                    event.candidate.type,
+                    event.candidate.protocol
+                );
+            } else {
+                console.log("No more ICE candidates");
             }
+        };
 
-            setRemoteStream(
-                event.streams[0] ??
-                new MediaStream([event.track])
+        peer.onicecandidateerror = event => {
+            console.error("ICE candidate error:", {
+                code: event.errorCode,
+                message: event.errorText,
+                url: event.url
+            });
+        };
+
+        peer.oniceconnectionstatechange = () => {
+            console.log(
+                "ICE connection:",
+                peer.iceConnectionState
+            );
+        };
+
+        peer.onicegatheringstatechange = () => {
+            console.log(
+                "ICE gathering:",
+                peer.iceGatheringState
+            );
+        };
+
+        peer.onsignalingstatechange = () => {
+            console.log(
+                "Signaling state:",
+                peer.signalingState
             );
         };
 
         peer.onconnectionstatechange = () => {
-            if (peerConnectionRef.current === peer) {
-                console.log(
-                    "WebRTC state:",
-                    peer.connectionState
-                );
-            }
+            if (peerConnectionRef.current !== peer) return;
+
+            console.log(
+                "WebRTC state:",
+                peer.connectionState
+            );
         };
+
+        peer.ontrack = event => {
+            if (peerConnectionRef.current !== peer) return;
+
+            console.log(
+                "Remote track received:",
+                event.track.kind
+            );
+
+            const stream =
+                event.streams[0] ??
+                new MediaStream([event.track]);
+
+            setRemoteStream(stream);
+
+            event.track.onunmute = () => {
+                console.log("Remote audio track unmuted");
+            };
+
+            event.track.onmute = () => {
+                console.log("Remote audio track muted");
+            };
+        };
+
+        console.log("Requesting microphone access...");
 
         const stream =
             await navigator.mediaDevices.getUserMedia({
@@ -103,10 +164,10 @@ export function useWebRTC() {
                 video: false
             });
 
+        console.log("Microphone access granted");
+
         if (peerConnectionRef.current !== peer) {
-            stream.getTracks().forEach(track => {
-                track.stop();
-            });
+            stream.getTracks().forEach(track => track.stop());
 
             throw new Error("Call closed");
         }
@@ -115,6 +176,12 @@ export function useWebRTC() {
 
         stream.getTracks().forEach(track => {
             peer.addTrack(track, stream);
+
+            console.log("Local track added:", {
+                kind: track.kind,
+                enabled: track.enabled,
+                readyState: track.readyState
+            });
         });
 
         return peer;

@@ -10,10 +10,7 @@ import {
 
 import type { DirectCallDto } from "../../types/call";
 
-import {
-    useWebRTC,
-    waitForIce
-} from "./useWebRTC";
+import { useWebRTC, waitForIce } from "./useWebRTC";
 
 export function useDirectCall(token: string) {
     const [callConnection, setCallConnection] =
@@ -73,12 +70,16 @@ export function useDirectCall(token: string) {
         };
 
         hub.on("IncomingCall", (call: DirectCallDto) => {
+            console.log("IncomingCall received:", call);
+
             if (cancelled) return;
 
             setIncomingCall(call);
         });
 
         hub.on("CallStarted", (call: DirectCallDto) => {
+            console.log("CallStarted received:", call);
+
             if (cancelled) return;
 
             outgoingCallId = call.id;
@@ -87,6 +88,8 @@ export function useDirectCall(token: string) {
         });
 
         hub.on("CallReady", (call: DirectCallDto) => {
+            console.log("CallReady received:", call);
+
             if (cancelled) return;
 
             acceptedCallId = call.id;
@@ -96,14 +99,25 @@ export function useDirectCall(token: string) {
             setIncomingCall(current =>
                 current?.id === call.id ? null : current
             );
+
+            console.log("Receiver ready:", acceptedCallId);
         });
 
         hub.on("CallAccepted", async (call: DirectCallDto) => {
+            console.log("CallAccepted received:", call);
+
             if (
                 cancelled ||
                 outgoingCallId !== call.id ||
                 activeCallId !== null
             ) {
+                console.warn("CallAccepted ignored:", {
+                    cancelled,
+                    outgoingCallId,
+                    activeCallId,
+                    receivedCallId: call.id
+                });
+
                 return;
             }
 
@@ -113,12 +127,15 @@ export function useDirectCall(token: string) {
             setCurrentCall(call);
 
             try {
-                const peer =
-                    await initializePeerConnection();
+                const peer = await initializePeerConnection();
+
+                console.log("Creating SDP offer...");
 
                 const offer = await peer.createOffer();
 
                 await peer.setLocalDescription(offer);
+
+                console.log("Local offer description set");
 
                 await waitForIce(peer);
 
@@ -129,16 +146,24 @@ export function useDirectCall(token: string) {
                     return;
                 }
 
+                const sdp = peer.localDescription!.sdp;
+
+                console.log(
+                    "Offer candidate count:",
+                    sdp.match(/^a=candidate:/gm)?.length ?? 0
+                );
+
+                console.log("Sending SDP offer...");
+
                 await hub.invoke(
                     "SendOffer",
                     call.id,
-                    peer.localDescription!.sdp
+                    sdp
                 );
+
+                console.log("SDP offer sent successfully");
             } catch (error) {
-                if (
-                    !cancelled &&
-                    activeCallId === call.id
-                ) {
+                if (!cancelled && activeCallId === call.id) {
                     closeActivePeer();
 
                     console.error(
@@ -152,11 +177,20 @@ export function useDirectCall(token: string) {
         hub.on(
             "ReceiveOffer",
             async (callId: string, sdp: string) => {
+                console.log("ReceiveOffer:", callId);
+
                 if (
                     cancelled ||
                     acceptedCallId !== callId ||
                     activeCallId !== null
                 ) {
+                    console.warn("ReceiveOffer ignored:", {
+                        cancelled,
+                        acceptedCallId,
+                        activeCallId,
+                        receivedCallId: callId
+                    });
+
                     return;
                 }
 
@@ -166,14 +200,24 @@ export function useDirectCall(token: string) {
                     const peer =
                         await initializePeerConnection();
 
+                    console.log(
+                        "Received offer candidate count:",
+                        sdp.match(/^a=candidate:/gm)?.length ?? 0
+                    );
+
                     await peer.setRemoteDescription({
                         type: "offer",
                         sdp
                     });
 
+                    console.log("Remote offer description set");
+                    console.log("Creating SDP answer...");
+
                     const answer = await peer.createAnswer();
 
                     await peer.setLocalDescription(answer);
+
+                    console.log("Local answer description set");
 
                     await waitForIce(peer);
 
@@ -184,16 +228,25 @@ export function useDirectCall(token: string) {
                         return;
                     }
 
+                    const answerSdp =
+                        peer.localDescription!.sdp;
+
+                    console.log(
+                        "Answer candidate count:",
+                        answerSdp.match(/^a=candidate:/gm)?.length ?? 0
+                    );
+
+                    console.log("Sending SDP answer...");
+
                     await hub.invoke(
                         "SendAnswer",
                         callId,
-                        peer.localDescription!.sdp
+                        answerSdp
                     );
+
+                    console.log("SDP answer sent successfully");
                 } catch (error) {
-                    if (
-                        !cancelled &&
-                        activeCallId === callId
-                    ) {
+                    if (!cancelled && activeCallId === callId) {
                         closeActivePeer();
 
                         console.error(
@@ -208,22 +261,39 @@ export function useDirectCall(token: string) {
         hub.on(
             "ReceiveAnswer",
             async (callId: string, sdp: string) => {
-                if (
-                    cancelled ||
-                    activeCallId !== callId
-                ) {
+                console.log("ReceiveAnswer:", callId);
+
+                if (cancelled || activeCallId !== callId) {
+                    console.warn("ReceiveAnswer ignored:", {
+                        cancelled,
+                        activeCallId,
+                        receivedCallId: callId
+                    });
+
                     return;
                 }
 
                 const peer = peerConnectionRef.current;
 
-                if (!peer) return;
+                if (!peer) {
+                    console.error("Peer connection not found");
+                    return;
+                }
 
                 try {
+                    console.log(
+                        "Received answer candidate count:",
+                        sdp.match(/^a=candidate:/gm)?.length ?? 0
+                    );
+
                     await peer.setRemoteDescription({
                         type: "answer",
                         sdp
                     });
+
+                    console.log(
+                        "Remote answer description set"
+                    );
                 } catch (error) {
                     if (
                         !cancelled &&
@@ -243,21 +313,23 @@ export function useDirectCall(token: string) {
         hub.on("CallRejected", (call: DirectCallDto) => {
             if (cancelled) return;
 
-            clearCall(call.id);
-
             console.log("Call rejected:", call);
+
+            clearCall(call.id);
         });
 
         hub.on("CallEnded", (call: DirectCallDto) => {
             if (cancelled) return;
 
-            clearCall(call.id);
-
             console.log("Call ended:", call);
+
+            clearCall(call.id);
         });
 
-        hub.onclose(() => {
+        hub.onclose(error => {
             if (cancelled) return;
+
+            console.log("DirectCallHub disconnected:", error);
 
             closeActivePeer();
 
@@ -324,7 +396,11 @@ export function useDirectCall(token: string) {
         const callId = incomingCall.id;
 
         try {
+            console.log("Accepting call:", callId);
+
             await acceptCall(callConnection, callId);
+
+            console.log("AcceptCall completed");
 
             setIncomingCall(current =>
                 current?.id === callId ? null : current
@@ -368,10 +444,9 @@ export function useDirectCall(token: string) {
         }
 
         try {
-            await endCall(
-                callConnection,
-                currentCall.id
-            );
+            console.log("Ending call:", currentCall.id);
+
+            await endCall(callConnection, currentCall.id);
         } catch (error) {
             console.error("Failed to end call:", error);
         }
