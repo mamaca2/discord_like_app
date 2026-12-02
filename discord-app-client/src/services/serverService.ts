@@ -1,5 +1,5 @@
 import { CONFIGS } from "../configs";
-import type { ServerChatDto, ServerChatMessageDto, ServerDto, ServerMemberDto } from "../types/server";
+import type { ServerChatDto, ServerChatMessageDto, ServerDto, ServerMemberDto, ServerVoiceChannelDto } from "../types/server";
 
 export async function getUserServers(token: string): Promise<ServerDto[]> {
   const response = await fetch(`${CONFIGS.API_BASE_URL}${CONFIGS.ENDPOINTS.SERVERS.USER_SERVERS}`, {
@@ -192,6 +192,55 @@ export async function getServerMembers(
   if(!response.ok){
     const errorText = await response.text();
     throw new Error(errorText || `Failed to get server members ids`);
+  }
+
+  const data = await response.json();
+  return data.value ?? data;
+}
+
+export async function createServerVoiceChannel(
+  token: string,
+  serverId: number,
+  name: string
+): Promise<ServerVoiceChannelDto> {
+  const response = await fetch(
+    `${CONFIGS.API_BASE_URL}${CONFIGS.ENDPOINTS.SERVERS.CREATE_VOICE_CHANNEL(serverId)}`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ name })
+    }
+  );
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(errorText || "Failed to create voice channel");
+  }
+
+  const data = await response.json();
+  return data.value ?? data;
+}
+
+export async function getServerVoiceChannels(
+  token: string,
+  serverId: number
+): Promise<ServerVoiceChannelDto[]> {
+  const response = await fetch(
+    `${CONFIGS.API_BASE_URL}${CONFIGS.ENDPOINTS.SERVERS.GET_VOICE_CHANNELS(serverId)}`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    }
+  );
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(errorText || "Failed to get voice channels");
   }
 
   const data = await response.json();

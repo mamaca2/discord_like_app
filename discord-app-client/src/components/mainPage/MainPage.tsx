@@ -20,7 +20,7 @@ import {
   getServerChats,
   createServerChat,
   inviteFriendToServer,
-  getServerMembers
+  getServerMembers,
 } from "../../services/serverService";
 
 import { getUserFriends } from "../../services/friendsService";
@@ -32,7 +32,7 @@ import {
   getOutgoingFriendRequests
 } from "../../services/friendRequestService";
 
-import { useDirectCall } from "../hooks/useDirectCall";
+import { useDirectCall } from "../../hooks/useDirectCall";
 
 import styles from "../../css/MainPageCss/MainPage.module.css";
 import middleStyles from "../../css/MiddleBar.module.css";
@@ -46,7 +46,8 @@ import ServerChatArea from "../chatAreas/ServerChatArea";
 import type {
   ServerChatDto,
   ServerDto,
-  ServerMemberDto
+  ServerMemberDto,
+  ServerVoiceChannelDto
 } from "../../types/server";
 
 import type { FriendDto } from "../../types/friend";
@@ -105,6 +106,12 @@ export default function MainPage({
   const [chatsByServer, setChatsByServer] = useState<
     Map<number, ServerChatDto[]>
   >(new Map());
+
+  const [voiceChannelsByServer, setVoiceChannelsByServer] =
+    useState<Map<number, ServerVoiceChannelDto[]>>(new Map());
+
+  const [selectedVoiceChannelId, setSelectedVoiceChannelId] =
+    useState<number | null>(null);
 
   const [serverMembers, setServerMembers] =
     useState<ServerMemberDto[]>([]);
@@ -172,17 +179,37 @@ export default function MainPage({
 
         const results = await Promise.all(
           userServers.map(async server => {
-            const chats = await getServerChats(
-              token,
-              server.id
-            );
+            const [chats, voiceChannels] = await Promise.all([
+              getServerChats(token, server.id),
+              getServerVoiceChannels(token, server.id)
+            ]);
 
-            return [server.id, chats] as const;
+            return {
+              serverId: server.id,
+              chats,
+              voiceChannels
+            };
           })
         );
 
         if (isMounted) {
-          setChatsByServer(new Map(results));
+          setChatsByServer(
+            new Map(
+              results.map(result => [
+                result.serverId,
+                result.chats
+              ] as const)
+            )
+          );
+
+          setVoiceChannelsByServer(
+            new Map(
+              results.map(result => [
+                result.serverId,
+                result.voiceChannels
+              ] as const)
+            )
+          );
         }
       } catch (error) {
         if (isMounted) {
@@ -422,6 +449,35 @@ export default function MainPage({
     });
   };
 
+  const handleAddVoiceChannel = async (name: string) => {
+    if (activeServerId === null) return;
+
+    const serverId = activeServerId;
+
+    await createServerVoiceChannel(token, serverId, name);
+
+    const voiceChannels = await getServerVoiceChannels(
+      token,
+      serverId
+    );
+
+    setVoiceChannelsByServer(prev => {
+      const updated = new Map(prev);
+
+      updated.set(serverId, voiceChannels);
+
+      return updated;
+    });
+  };
+
+  const handleJoinVoiceChannel = (
+    channel: ServerVoiceChannelDto
+  ) => {
+    if (selectedVoiceChannelId === channel.id) return;
+
+    setSelectedVoiceChannelId(channel.id);
+  };
+
   const handleInviteFriend = async (
     friendId: string
   ) => {
@@ -556,19 +612,21 @@ export default function MainPage({
           />
         )}
 
-        {activeBar === "server" &&
-          activeServerId !== null && (
-            <ServerBar
-              key={activeServerId}
-              chats={
-                chatsByServer.get(activeServerId) ?? []
-              }
-              friends={friends}
-              onAddChat={handleAddChat}
-              onSelectChat={handleSelectChat}
-              onInviteFriend={handleInviteFriend}
-            />
-          )}
+        {activeBar === "server" && activeServerId !== null && (
+          <ServerBar
+            key={activeServerId}
+            chats={chatsByServer.get(activeServerId) ?? []}
+            voiceChannels={
+              voiceChannelsByServer.get(activeServerId) ?? []
+            }
+            friends={friends}
+            onAddChat={handleAddChat}
+            onSelectChat={handleSelectChat}
+            onAddVoiceChannel={handleAddVoiceChannel}
+            onJoinVoiceChannel={handleJoinVoiceChannel}
+            onInviteFriend={handleInviteFriend}
+          />
+        )}
       </aside>
 
       <div
@@ -671,4 +729,13 @@ export default function MainPage({
       </div>
     </div>
   );
+}
+
+function getServerVoiceChannels(token: string, id: number): any {
+  throw new Error("Function not implemented.");
+}
+
+
+function createServerVoiceChannel(token: string, serverId: number, name: string) {
+  throw new Error("Function not implemented.");
 }

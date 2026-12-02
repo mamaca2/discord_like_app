@@ -1,177 +1,294 @@
 import { useState } from "react";
-import styles from "../css/ServerBar.module.css";
-import type { FriendDto } from "../types/friend";
-import type { ServerChatDto } from "../types/server";
 
-interface ServerBarProps {
-  chats: ServerChatDto[];
-  friends: FriendDto[];
-  onAddChat: (name: string) => Promise<void>;
-  onSelectChat: (chat: ServerChatDto) => void;
-  onInviteFriend: (friendId: string) => Promise<void>;
+import type {
+    ServerChatDto,
+    ServerVoiceChannelDto
+} from "../types/server";
+
+import type { FriendDto } from "../types/friend";
+
+import styles from "../css/ServerBar.module.css";
+
+export interface ServerBarProps {
+    chats: ServerChatDto[];
+    voiceChannels: ServerVoiceChannelDto[];
+    friends: FriendDto[];
+
+    onAddChat: (name: string) => Promise<void>;
+    onSelectChat: (chat: ServerChatDto) => void;
+
+    onAddVoiceChannel: (name: string) => Promise<void>;
+    onJoinVoiceChannel: (channel: ServerVoiceChannelDto) => void;
+
+    onInviteFriend: (friendId: string) => Promise<void>;
 }
 
 export default function ServerBar({
-  chats,
-  friends,
-  onAddChat,
-  onSelectChat,
-  onInviteFriend
+    chats,
+    voiceChannels,
+    friends,
+    onAddChat,
+    onSelectChat,
+    onAddVoiceChannel,
+    onJoinVoiceChannel,
+    onInviteFriend
 }: ServerBarProps) {
-  const [showChats, setShowChats] = useState(true);
-  const [showCreateChat, setShowCreateChat] = useState(false);
-  const [chatName, setChatName] = useState("");
+    const [showChats, setShowChats] = useState(true);
 
-  const [showInviteFriends, setShowInviteFriends] = useState(false);
-  const [invitingId, setInvitingId] = useState<string | null>(null);
-  const [invitedIds, setInvitedIds] = useState<string[]>([]);
-  const [inviteError, setInviteError] = useState<string | null>(null);
+    const [showVoiceChannels, setShowVoiceChannels] =
+        useState(true);
 
-  const handleCreateChat = async () => {
-    if (!chatName.trim()) return;
+    const [showCreateChat, setShowCreateChat] =
+        useState(false);
 
-    try {
-      await onAddChat(chatName.trim());
-      setChatName("");
-      setShowCreateChat(false);
-    } catch (error) {
-      console.error("Failed to create chat:", error);
-    }
-  };
+    const [showCreateVoiceChannel, setShowCreateVoiceChannel] =
+        useState(false);
 
-  const handleInviteFriend = async (friendId: string) => {
-    if (invitingId || invitedIds.includes(friendId)) return;
+    const [showInviteFriends, setShowInviteFriends] =
+        useState(false);
 
-    setInvitingId(friendId);
-    setInviteError(null);
+    const [chatName, setChatName] = useState("");
 
-    try {
-      await onInviteFriend(friendId);
-      setInvitedIds(prev => [...prev, friendId]);
-    } catch (error) {
-      setInviteError("Failed to invite friend.");
-      console.error("Failed to invite friend:", error);
-    } finally {
-      setInvitingId(null);
-    }
-  };
+    const [voiceChannelName, setVoiceChannelName] =
+        useState("");
 
-  return (
-    <div className={styles.serverBar}>
-      <button
-        type="button"
-        className={styles.inviteFriendsButton}
-        onClick={() => setShowInviteFriends(prev => !prev)}
-      >
-        <span>Invite People</span>
-        <span>{showInviteFriends ? "⌃" : "⌄"}</span>
-      </button>
+    const handleCreateChat = async () => {
+        const name = chatName.trim();
 
-      {showInviteFriends && (
-        <div className={styles.inviteFriendsPanel}>
-          <div className={styles.invitePanelHeader}>
-            <span>Invite friends</span>
+        if (!name) return;
+
+        try {
+            await onAddChat(name);
+
+            setChatName("");
+            setShowCreateChat(false);
+            setShowChats(true);
+        } catch (error) {
+            console.error("Failed to create chat:", error);
+        }
+    };
+
+    const handleCreateVoiceChannel = async () => {
+        const name = voiceChannelName.trim();
+
+        if (!name) return;
+
+        try {
+            await onAddVoiceChannel(name);
+
+            setVoiceChannelName("");
+            setShowCreateVoiceChannel(false);
+            setShowVoiceChannels(true);
+        } catch (error) {
+            console.error(
+                "Failed to create voice channel:",
+                error
+            );
+        }
+    };
+
+    const handleInviteFriend = async (friendId: string) => {
+        try {
+            await onInviteFriend(friendId);
+        } catch (error) {
+            console.error("Failed to invite friend:", error);
+        }
+    };
+
+    return (
+        <div className={styles.serverBar}>
             <button
-              type="button"
-              className={styles.closeInviteButton}
-              onClick={() => setShowInviteFriends(false)}
+                className={styles.inviteButton}
+                onClick={() =>
+                    setShowInviteFriends(prev => !prev)
+                }
             >
-              ×
+                Invite Friends
             </button>
-          </div>
 
-          {inviteError && (
-            <p className={styles.inviteError}>{inviteError}</p>
-          )}
+            {showInviteFriends && (
+                <div className={styles.inviteFriendsPopup}>
+                    <h3>Invite Friends</h3>
 
-          {friends.length === 0 ? (
-            <p className={styles.noFriends}>No friends found.</p>
-          ) : (
-            friends.map(friend => {
-              const isInvited = invitedIds.includes(friend.id);
+                    {friends.map(friend => (
+                        <div
+                            key={friend.id}
+                            className={styles.friendItem}
+                        >
+                            <span>
+                                {friend.userName}#{friend.tag}
+                            </span>
 
-              return (
-                <div key={friend.id} className={styles.friendRow}>
-                  <div className={styles.friendAvatar}>
-                    {friend.userName.charAt(0).toUpperCase()}
-                  </div>
+                            <button
+                                onClick={() =>
+                                    handleInviteFriend(friend.id)
+                                }
+                            >
+                                Invite
+                            </button>
+                        </div>
+                    ))}
 
-                  <span className={styles.friendName}>
-                    {friend.userName}
-                  </span>
-
-                  <button
-                    type="button"
-                    className={styles.inviteButton}
-                    onClick={() => handleInviteFriend(friend.id)}
-                    disabled={invitingId !== null || isInvited}
-                  >
-                    {isInvited
-                      ? "Invited"
-                      : invitingId === friend.id
-                        ? "Sending..."
-                        : "Invite"}
-                  </button>
+                    <button
+                        onClick={() =>
+                            setShowInviteFriends(false)
+                        }
+                    >
+                        Close
+                    </button>
                 </div>
-              );
-            })
-          )}
+            )}
+
+            <div className={styles.chatsHeader}>
+                <button
+                    className={styles.toggleChats}
+                    onClick={() => setShowChats(prev => !prev)}
+                >
+                    {showChats ? "⌄" : "›"} TEXT CHANNELS
+                </button>
+
+                <button
+                    className={styles.addChatButton}
+                    onClick={() => setShowCreateChat(true)}
+                >
+                    +
+                </button>
+            </div>
+
+            {showCreateChat && (
+                <div className={styles.createChatPopup}>
+                    <h3>Create Text Channel</h3>
+
+                    <input
+                        type="text"
+                        value={chatName}
+                        placeholder="Channel name"
+                        onChange={event =>
+                            setChatName(event.target.value)
+                        }
+                        onKeyDown={event => {
+                            if (event.key === "Enter") {
+                                void handleCreateChat();
+                            }
+                        }}
+                    />
+
+                    <button onClick={handleCreateChat}>
+                        Create
+                    </button>
+
+                    <button
+                        onClick={() => {
+                            setShowCreateChat(false);
+                            setChatName("");
+                        }}
+                    >
+                        Cancel
+                    </button>
+                </div>
+            )}
+
+            {showChats && (
+                <div className={styles.chatList}>
+                    {chats.map(chat => (
+                        <button
+                            key={chat.id}
+                            className={styles.chatButton}
+                            onClick={() => onSelectChat(chat)}
+                        >
+                            <span className={styles.hash}>
+                                #
+                            </span>
+
+                            {chat.name}
+                        </button>
+                    ))}
+                </div>
+            )}
+
+            <div className={styles.chatsHeader}>
+                <button
+                    className={styles.toggleChats}
+                    onClick={() =>
+                        setShowVoiceChannels(prev => !prev)
+                    }
+                >
+                    {showVoiceChannels ? "⌄" : "›"} VOICE CHANNELS
+                </button>
+
+                <button
+                    className={styles.addChatButton}
+                    onClick={() =>
+                        setShowCreateVoiceChannel(true)
+                    }
+                >
+                    +
+                </button>
+            </div>
+
+            {showCreateVoiceChannel && (
+                <div className={styles.createChatPopup}>
+                    <h3>Create Voice Channel</h3>
+
+                    <input
+                        type="text"
+                        value={voiceChannelName}
+                        placeholder="Channel name"
+                        onChange={event =>
+                            setVoiceChannelName(event.target.value)
+                        }
+                        onKeyDown={event => {
+                            if (event.key === "Enter") {
+                                void handleCreateVoiceChannel();
+                            }
+                        }}
+                    />
+
+                    <button onClick={handleCreateVoiceChannel}>
+                        Create
+                    </button>
+
+                    <button
+                        onClick={() => {
+                            setShowCreateVoiceChannel(false);
+                            setVoiceChannelName("");
+                        }}
+                    >
+                        Cancel
+                    </button>
+                </div>
+            )}
+
+            {showVoiceChannels && (
+                <div className={styles.chatList}>
+                    {voiceChannels.map(channel => (
+                        <button
+                            key={channel.id}
+                            className={styles.chatButton}
+                            onClick={() =>
+                                onJoinVoiceChannel(channel)
+                            }
+                        >
+                            <svg
+                                width="18"
+                                height="18"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            >
+                                <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+                                <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+                                <path d="M19 5a10 10 0 0 1 0 14" />
+                            </svg>
+
+                            {channel.name}
+                        </button>
+                    ))}
+                </div>
+            )}
         </div>
-      )}
-
-      <div className={styles.chatsHeader}>
-        <button
-          type="button"
-          className={styles.toggleChats}
-          onClick={() => setShowChats(prev => !prev)}
-        >
-          <span>{showChats ? "⌄" : "›"}</span>
-          <span>CHATS</span>
-        </button>
-
-        <button
-          type="button"
-          className={styles.addChatButton}
-          onClick={() => setShowCreateChat(prev => !prev)}
-        >
-          +
-        </button>
-
-        {showCreateChat && (
-          <div className={styles.createChatPopup}>
-            <input
-              type="text"
-              placeholder="Chat name"
-              value={chatName}
-              onChange={e => setChatName(e.target.value)}
-            />
-
-            <button
-              type="button"
-              onClick={handleCreateChat}
-              disabled={!chatName.trim()}
-            >
-              Create
-            </button>
-          </div>
-        )}
-      </div>
-
-      {showChats && (
-        <div className={styles.chatList}>
-          {chats.map(chat => (
-            <button
-              key={chat.id}
-              type="button"
-              className={styles.chatButton}
-              onClick={() => onSelectChat(chat)}
-            >
-              <span className={styles.hash}>#</span>
-              {chat.name}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
+    );
 }

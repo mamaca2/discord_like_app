@@ -74,13 +74,13 @@ export function useWebRTC() {
             iceServers: [
                 {
                     urls: "turn:aws-global-1.c.rstream.io:3478?transport=udp",
-                    username: "v1:1796208695:api:-:f5d8843b3859f3e1cdfea012",
-                    credential: "ZvJ6nJEO2N2a1CXZ9Z4BZOpymb4N0e3k+aEX/SYw9nM="
+                    username: "v1:1796213091:api:-:c388b643f2febd71acdc8849",
+                    credential: "OE7VAFroDiGc/Qy3Gg7wtmJgEQNgsb+l7+dNJQpOSs4="
                 }
             ],
             iceTransportPolicy: "relay"
         });
-
+        
         peerConnectionRef.current = peer;
 
         peer.onicecandidate = event => {

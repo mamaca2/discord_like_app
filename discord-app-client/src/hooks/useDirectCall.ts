@@ -6,9 +6,9 @@ import {
     acceptCall,
     rejectCall,
     endCall
-} from "../../services/directCallService";
+} from "../services/directCallService";
 
-import type { DirectCallDto } from "../../types/call";
+import type { DirectCallDto } from "../types/call";
 
 import { useWebRTC, waitForIce } from "./useWebRTC";
 
