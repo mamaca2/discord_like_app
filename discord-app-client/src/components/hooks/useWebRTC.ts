@@ -28,7 +28,7 @@ export function waitForIce(peer: RTCPeerConnection): Promise<void> {
             );
 
             reject(new Error("ICE gathering timed out"));
-        }, 30000);
+        }, 60000);
 
         peer.addEventListener(
             "icegatheringstatechange",
@@ -74,8 +74,8 @@ export function useWebRTC() {
             iceServers: [
                 {
                     urls: "turn:aws-global-1.c.rstream.io:3478?transport=udp",
-                    username: "v1:1796203735:api:-:27a7f1d3f763b607d318038c",
-                    credential: "xGsPrFIXHAccQjg/xt4sxo+OvflsP2poHAweAQiHPbI="
+                    username: "v1:1796208695:api:-:f5d8843b3859f3e1cdfea012",
+                    credential: "ZvJ6nJEO2N2a1CXZ9Z4BZOpymb4N0e3k+aEX/SYw9nM="
                 }
             ],
             iceTransportPolicy: "relay"
