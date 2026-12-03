@@ -1,6 +1,7 @@
 
 using DiscordApp.Application.DTOs.ServerDTOs;
 using DiscordApp.Application.DTOs.ServerDTOs.ChatDTOs;
+using DiscordApp.Application.DTOs.ServerDTOs.VoiceChannelDtos;
 using DiscordApp.Application.Interfaces;
 using DiscordApp.Application.Results;
 using DiscordApp.Domain.Constants;
@@ -295,5 +296,59 @@ public class ServerService(
     public Task<Result<ServerDto>> UpdateServerAsync(string serverId, string currentUserId, UpdateServerDto dto)
     {
         throw new NotImplementedException();
+    }
+
+    public async Task<Result<ServerVoiceChannelDto>> CreateVoiceChannelAsync(
+        int serverId,
+        string userId,
+        CreateVoiceChannelDto dto)
+    {
+        var isMember = await dbContext.ServerMembers
+            .AnyAsync(m =>
+                m.ServerInfoId == serverId &&
+                m.UserId == userId);
+
+        if (!isMember)
+            return Result<ServerVoiceChannelDto>.BadRequest(
+                ServerErrors.NotMember);
+
+        var channel = new ServerVoiceChannel
+        {
+            ServerId = serverId,
+            Name = dto.Name
+        };
+
+        dbContext.ServerVoiceChannels.Add(channel);
+        await dbContext.SaveChangesAsync();
+
+        return Result<ServerVoiceChannelDto>.Success(
+            new ServerVoiceChannelDto
+        {
+            Id = channel.Id,
+            ServerId = channel.ServerId,
+            Name = channel.Name
+        });
+    }
+
+    public async Task<Result<List<ServerVoiceChannelDto>>> GetVoiceChannelsAsync(int serverId, string userId)
+    {
+        var isMember = await dbContext.ServerMembers
+            .AnyAsync(m =>
+                m.ServerInfoId == serverId &&
+                m.UserId == userId);
+
+        if (!isMember)
+            return Result<List<ServerVoiceChannelDto>>.BadRequest(
+                ServerErrors.NotMember);
+
+        var channels = await dbContext.ServerVoiceChannels
+            .Where(s => s.ServerId == serverId)
+            .Select(s => new ServerVoiceChannelDto
+            {
+                Id = s.Id,
+                Name = s.Name
+            }).ToListAsync();
+
+        return Result<List<ServerVoiceChannelDto>>.Success(channels);
     }
 }

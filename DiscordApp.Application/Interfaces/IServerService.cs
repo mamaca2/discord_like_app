@@ -1,5 +1,6 @@
 using DiscordApp.Application.DTOs.ServerDTOs;
 using DiscordApp.Application.DTOs.ServerDTOs.ChatDTOs;
+using DiscordApp.Application.DTOs.ServerDTOs.VoiceChannelDtos;
 
 namespace DiscordApp.Application.Interfaces;
 
@@ -18,6 +19,15 @@ public interface IServerService
         int page = 1,
         int pageSize = 20);
     Task<Result<List<ServerMemberDto>>> GetServerMembersAsync(
+        int serverId,
+        string userId);
+
+    Task<Result<ServerVoiceChannelDto>> CreateVoiceChannelAsync(
+        int serverId,
+        string userId,
+        CreateVoiceChannelDto dto);
+
+    Task<Result<List<ServerVoiceChannelDto>>> GetVoiceChannelsAsync(
         int serverId,
         string userId);
 }

@@ -25,10 +25,10 @@ export const CONFIGS = {
       JOIN: (code: string) =>
         `/server-invite/join/${encodeURIComponent(code)}`,
       CREATE_VOICE_CHANNEL: (serverId: number) =>
-        `/api/servers/${serverId}/voice-channels`,
+        `/servers/${serverId}/voice-channels`,
 
       GET_VOICE_CHANNELS: (serverId: number) =>
-        `/api/servers/${serverId}/voice-channels`,
+        `/servers/${serverId}/voice-channels`,
     },
     FRIENDS: {
       BASE: '/friends'

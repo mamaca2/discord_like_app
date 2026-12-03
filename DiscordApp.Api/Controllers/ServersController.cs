@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using DiscordApp.Application.DTOs.ServerDTOs;
 using DiscordApp.Application.DTOs.ServerDTOs.ChatDTOs;
+using DiscordApp.Application.DTOs.ServerDTOs.VoiceChannelDtos;
 using DiscordApp.Application.Interfaces;
 using DiscordApp.controller;
 using Microsoft.AspNetCore.Authorization;
@@ -95,5 +96,36 @@ public class ServersController(
         var members = await serverService.GetServerMembersAsync(serverId, userId);
 
         return ToActionResult(members);
+    }
+
+    [HttpPost("{serverId}/voice-channels")]
+    public async Task<ActionResult<ServerVoiceChannelDto>> CreateServerVoiceChannel(
+        int serverId,
+        [FromBody] CreateVoiceChannelDto dto)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized();
+
+        var result = await serverService.CreateVoiceChannelAsync(
+            serverId, userId, dto);
+
+        return ToActionResult(result);
+    }
+
+    [HttpGet("{serverId}/voice-channels")]
+    public async Task<ActionResult<List<ServerVoiceChannelDto>>> GetServerVoiceChannels(
+        int serverId)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized();
+
+        var result = await serverService.GetVoiceChannelsAsync(
+            serverId, userId);
+
+        return ToActionResult(result);
     }
 }

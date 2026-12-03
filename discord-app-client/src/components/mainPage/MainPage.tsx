@@ -21,6 +21,8 @@ import {
   createServerChat,
   inviteFriendToServer,
   getServerMembers,
+  createServerVoiceChannel,
+  getServerVoiceChannels,
 } from "../../services/serverService";
 
 import { getUserFriends } from "../../services/friendsService";
@@ -729,13 +731,4 @@ export default function MainPage({
       </div>
     </div>
   );
-}
-
-function getServerVoiceChannels(token: string, id: number): any {
-  throw new Error("Function not implemented.");
-}
-
-
-function createServerVoiceChannel(token: string, serverId: number, name: string) {
-  throw new Error("Function not implemented.");
 }

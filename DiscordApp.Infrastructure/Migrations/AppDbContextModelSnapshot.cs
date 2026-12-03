@@ -43,7 +43,7 @@ namespace DiscordApp.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("activeDirectCalls");
+                    b.ToTable("ActiveDirectCalls");
                 });
 
             modelBuilder.Entity("DiscordApp.Domain.Models.DirectMessage", b =>
@@ -300,6 +300,28 @@ namespace DiscordApp.Infrastructure.Migrations
                     b.HasKey("ServerInfoId", "UserId");
 
                     b.ToTable("ServerMembers");
+                });
+
+            modelBuilder.Entity("DiscordApp.Domain.Models.ServerVoiceChannel", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("ServerId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ServerId");
+
+                    b.ToTable("ServerVoiceChannels");
                 });
 
             modelBuilder.Entity("DiscordApp.Domain.Models.User", b =>
@@ -607,6 +629,17 @@ namespace DiscordApp.Infrastructure.Migrations
                     b.HasOne("DiscordApp.Domain.Models.ServerInfo", "Server")
                         .WithMany("Members")
                         .HasForeignKey("ServerInfoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Server");
+                });
+
+            modelBuilder.Entity("DiscordApp.Domain.Models.ServerVoiceChannel", b =>
+                {
+                    b.HasOne("DiscordApp.Domain.Models.ServerInfo", "Server")
+                        .WithMany()
+                        .HasForeignKey("ServerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
