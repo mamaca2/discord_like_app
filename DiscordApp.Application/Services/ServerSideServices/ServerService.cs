@@ -1,10 +1,7 @@
-
 using DiscordApp.Application.DTOs.ServerDTOs;
 using DiscordApp.Application.DTOs.ServerDTOs.ChatDTOs;
 using DiscordApp.Application.DTOs.ServerDTOs.VoiceChannelDtos;
 using DiscordApp.Application.Interfaces;
-using DiscordApp.Application.Results;
-using DiscordApp.Domain.Constants;
 using DiscordApp.Domain.Enums;
 using DiscordApp.Domain.Models;
 using Microsoft.AspNetCore.Hosting;

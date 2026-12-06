@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 import type {
     ServerChatDto,
@@ -52,6 +52,31 @@ export default function ServerBar({
     const [voiceChannelName, setVoiceChannelName] =
         useState("");
 
+    useEffect(() => {
+        const handleClickOutside = (event: PointerEvent) => {
+            const target = event.target;
+
+            if (!(target instanceof Element)) return;
+
+            if (!target.closest("[data-channel-create]")) {
+                setShowCreateChat(false);
+                setShowCreateVoiceChannel(false);
+            }
+        };
+
+        document.addEventListener(
+            "pointerdown",
+            handleClickOutside
+        );
+
+        return () => {
+            document.removeEventListener(
+                "pointerdown",
+                handleClickOutside
+            );
+        };
+    }, []);
+
     const handleCreateChat = async () => {
         const name = chatName.trim();
 
@@ -98,7 +123,7 @@ export default function ServerBar({
     return (
         <div className={styles.serverBar}>
             <button
-                className={styles.inviteButton}
+                className={styles.inviteFriendsButton}
                 onClick={() =>
                     setShowInviteFriends(prev => !prev)
                 }
@@ -107,19 +132,31 @@ export default function ServerBar({
             </button>
 
             {showInviteFriends && (
-                <div className={styles.inviteFriendsPopup}>
-                    <h3>Invite Friends</h3>
+                <div className={styles.inviteFriendsPanel}>
+                    <div className={styles.invitePanelHeader}>
+                        <span>Invite Friends</span>
+
+                        <button
+                            className={styles.closeInviteButton}
+                            onClick={() =>
+                                setShowInviteFriends(false)
+                            }
+                        >
+                            ×
+                        </button>
+                    </div>
 
                     {friends.map(friend => (
                         <div
                             key={friend.id}
-                            className={styles.friendItem}
+                            className={styles.friendRow}
                         >
-                            <span>
+                            <span className={styles.friendName}>
                                 {friend.userName}#{friend.tag}
                             </span>
 
                             <button
+                                className={styles.inviteButton}
                                 onClick={() =>
                                     handleInviteFriend(friend.id)
                                 }
@@ -129,64 +166,71 @@ export default function ServerBar({
                         </div>
                     ))}
 
-                    <button
-                        onClick={() =>
-                            setShowInviteFriends(false)
-                        }
-                    >
-                        Close
-                    </button>
+                    {friends.length === 0 && (
+                        <div className={styles.noFriends}>
+                            No friends
+                        </div>
+                    )}
                 </div>
             )}
 
             <div className={styles.chatsHeader}>
                 <button
                     className={styles.toggleChats}
-                    onClick={() => setShowChats(prev => !prev)}
+                    onClick={() =>
+                        setShowChats(prev => !prev)
+                    }
                 >
                     {showChats ? "⌄" : "›"} TEXT CHANNELS
                 </button>
 
                 <button
+                    type="button"
+                    data-channel-create
                     className={styles.addChatButton}
-                    onClick={() => setShowCreateChat(true)}
+                    onClick={() => {
+                        setShowCreateChat(prev => !prev);
+                        setShowCreateVoiceChannel(false);
+                    }}
                 >
                     +
                 </button>
-            </div>
 
-            {showCreateChat && (
-                <div className={styles.createChatPopup}>
-                    <h3>Create Text Channel</h3>
-
-                    <input
-                        type="text"
-                        value={chatName}
-                        placeholder="Channel name"
-                        onChange={event =>
-                            setChatName(event.target.value)
-                        }
-                        onKeyDown={event => {
-                            if (event.key === "Enter") {
-                                void handleCreateChat();
-                            }
-                        }}
-                    />
-
-                    <button onClick={handleCreateChat}>
-                        Create
-                    </button>
-
-                    <button
-                        onClick={() => {
-                            setShowCreateChat(false);
-                            setChatName("");
-                        }}
+                {showCreateChat && (
+                    <div
+                        data-channel-create
+                        className={styles.createChatPopup}
                     >
-                        Cancel
-                    </button>
-                </div>
-            )}
+                        <input
+                            type="text"
+                            value={chatName}
+                            placeholder="Channel name"
+                            onChange={event =>
+                                setChatName(event.target.value)
+                            }
+                            onKeyDown={event => {
+                                if (event.key === "Enter") {
+                                    void handleCreateChat();
+                                }
+                            }}
+                            autoFocus
+                        />
+
+                        <button onClick={handleCreateChat}>
+                            Create
+                        </button>
+
+                        <button
+                            onClick={() => {
+                                setShowCreateChat(false);
+                                setChatName("");
+                            }}
+                        >
+                            Cancel
+                        </button>
+                    </div>
+                )}
+            </div>
 
             {showChats && (
                 <div className={styles.chatList}>
@@ -217,47 +261,54 @@ export default function ServerBar({
                 </button>
 
                 <button
+                    type="button"
+                    data-channel-create
                     className={styles.addChatButton}
-                    onClick={() =>
-                        setShowCreateVoiceChannel(true)
-                    }
+                    onClick={() => {
+                        setShowCreateVoiceChannel(prev => !prev);
+                        setShowCreateChat(false);
+                    }}
                 >
                     +
                 </button>
-            </div>
 
-            {showCreateVoiceChannel && (
-                <div className={styles.createChatPopup}>
-                    <h3>Create Voice Channel</h3>
-
-                    <input
-                        type="text"
-                        value={voiceChannelName}
-                        placeholder="Channel name"
-                        onChange={event =>
-                            setVoiceChannelName(event.target.value)
-                        }
-                        onKeyDown={event => {
-                            if (event.key === "Enter") {
-                                void handleCreateVoiceChannel();
-                            }
-                        }}
-                    />
-
-                    <button onClick={handleCreateVoiceChannel}>
-                        Create
-                    </button>
-
-                    <button
-                        onClick={() => {
-                            setShowCreateVoiceChannel(false);
-                            setVoiceChannelName("");
-                        }}
+                {showCreateVoiceChannel && (
+                    <div
+                        data-channel-create
+                        className={styles.createChatPopup}
                     >
-                        Cancel
-                    </button>
-                </div>
-            )}
+                        <input
+                            type="text"
+                            value={voiceChannelName}
+                            placeholder="Channel name"
+                            onChange={event =>
+                                setVoiceChannelName(
+                                    event.target.value
+                                )
+                            }
+                            onKeyDown={event => {
+                                if (event.key === "Enter") {
+                                    void handleCreateVoiceChannel();
+                                }
+                            }}
+                            autoFocus
+                        />
+
+                        <button onClick={handleCreateVoiceChannel}>
+                            Create
+                        </button>
+
+                        <button
+                            onClick={() => {
+                                setShowCreateVoiceChannel(false);
+                                setVoiceChannelName("");
+                            }}
+                        >
+                            Cancel
+                        </button>
+                    </div>
+                )}
+            </div>
 
             {showVoiceChannels && (
                 <div className={styles.chatList}>
