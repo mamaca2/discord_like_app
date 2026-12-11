@@ -279,3 +279,8 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+.chatButton[aria-pressed="true"] {
+    background: #404249;
+    color: #f2f3f5;
+}

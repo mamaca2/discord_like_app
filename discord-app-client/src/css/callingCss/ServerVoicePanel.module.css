@@ -1,0 +1,51 @@
+.panel {
+    padding: 12px 16px;
+    background: #2b2d31;
+    border-bottom: 1px solid #1e1f22;
+}
+
+.controls,
+.participants {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.controls strong {
+    flex: 1;
+}
+
+.panel button {
+    background: #404249;
+    border: 0;
+    border-radius: 4px;
+    color: inherit;
+    padding: 6px 10px;
+    cursor: pointer;
+}
+
+.panel button:hover:not(:disabled) {
+    background: #50535a;
+}
+
+.panel button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.participants {
+    padding: 0;
+    list-style: none;
+    margin: 8px 0 0;
+}
+
+.participants li {
+    background: #383a40;
+    padding: 4px 8px;
+    border-radius: 4px;
+}
+
+.participants button {
+    margin-left: 8px;
+}

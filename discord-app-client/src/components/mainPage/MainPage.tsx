@@ -13,6 +13,7 @@ import ServerBar from "../ServerBar";
 import ServerMembersBar from "../ServerMembersBar";
 import IncomingCall from "../calls/IncomingCall";
 import ActiveCall from "../calls/ActiveCall";
+import ServerVoicePanel from "../calls/ServerVoicePanel";
 
 import {
   getUserServers,
@@ -35,6 +36,7 @@ import {
 } from "../../services/friendRequestService";
 
 import { useDirectCall } from "../../hooks/useDirectCall";
+import { useServerVoice } from "../../hooks/useServerVoice";
 
 import styles from "../../css/MainPageCss/MainPage.module.css";
 import middleStyles from "../../css/MiddleBar.module.css";
@@ -112,8 +114,7 @@ export default function MainPage({
   const [voiceChannelsByServer, setVoiceChannelsByServer] =
     useState<Map<number, ServerVoiceChannelDto[]>>(new Map());
 
-  const [selectedVoiceChannelId, setSelectedVoiceChannelId] =
-    useState<number | null>(null);
+  const serverVoice = useServerVoice(token);
 
   const [serverMembers, setServerMembers] =
     useState<ServerMemberDto[]>([]);
@@ -472,14 +473,6 @@ export default function MainPage({
     });
   };
 
-  const handleJoinVoiceChannel = (
-    channel: ServerVoiceChannelDto
-  ) => {
-    if (selectedVoiceChannelId === channel.id) return;
-
-    setSelectedVoiceChannelId(channel.id);
-  };
-
   const handleInviteFriend = async (
     friendId: string
   ) => {
@@ -625,7 +618,8 @@ export default function MainPage({
             onAddChat={handleAddChat}
             onSelectChat={handleSelectChat}
             onAddVoiceChannel={handleAddVoiceChannel}
-            onJoinVoiceChannel={handleJoinVoiceChannel}
+            onJoinVoiceChannel={serverVoice.join}
+            activeVoiceChannelId={serverVoice.channel?.id}
             onInviteFriend={handleInviteFriend}
           />
         )}
@@ -636,6 +630,7 @@ export default function MainPage({
         className={styles.contentLayout}
       >
         <div className={styles.contentMain}>
+          <ServerVoicePanel voice={serverVoice} />
           {currentCall && (
             <ActiveCall
               call={currentCall}

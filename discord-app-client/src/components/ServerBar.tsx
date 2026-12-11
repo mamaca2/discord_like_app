@@ -13,6 +13,7 @@ export interface ServerBarProps {
     chats: ServerChatDto[];
     voiceChannels: ServerVoiceChannelDto[];
     friends: FriendDto[];
+    activeVoiceChannelId?: number;
 
     onAddChat: (name: string) => Promise<void>;
     onSelectChat: (chat: ServerChatDto) => void;
@@ -26,6 +27,7 @@ export interface ServerBarProps {
 export default function ServerBar({
     chats,
     voiceChannels,
+    activeVoiceChannelId,
     friends,
     onAddChat,
     onSelectChat,
@@ -315,6 +317,7 @@ export default function ServerBar({
                     {voiceChannels.map(channel => (
                         <button
                             key={channel.id}
+                            aria-pressed={channel.id === activeVoiceChannelId}
                             className={styles.chatButton}
                             onClick={() =>
                                 onJoinVoiceChannel(channel)

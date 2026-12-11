@@ -166,7 +166,8 @@ builder.Services
                 if (!string.IsNullOrEmpty(accessToken) &&
                     (path.StartsWithSegments("/hubs/direct-messages") ||
                      path.StartsWithSegments("/hubs/server-chats") ||
-                     path.StartsWithSegments("/hubs/direct-calls")))
+                     path.StartsWithSegments("/hubs/direct-calls") ||
+                     path.StartsWithSegments("/hubs/server-voice")))
                 {
                     context.Token = accessToken;
                 }
@@ -220,6 +221,7 @@ builder.Services.AddScoped<IServerInviteService, ServerInviteService>();
 builder.Services.AddScoped<IDirectMessageService, DirectMessagesService>();
 
 builder.Services.AddSingleton<DirectCallStore>();
+builder.Services.AddSingleton<ServerVoiceRooms>();
 builder.Services.AddScoped<IDirectCallService, DirectCallService>();
 
 // =============================
@@ -302,5 +304,6 @@ app.MapControllers();
 app.MapHub<DirectMessageHub>("/hubs/direct-messages");
 app.MapHub<ServerHub>("/hubs/server-chats");
 app.MapHub<DirectCallHub>("/hubs/direct-calls");
+app.MapHub<ServerVoiceHub>("/hubs/server-voice");
 
 app.Run();
