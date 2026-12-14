@@ -40,6 +40,10 @@ public static class FriendRequestErrors
         "FriendRequest.AlreadyFriends",
         "You are already friends with this user.");
 
+    public static readonly Error RequestAlreadyExists = new(
+        DiscordApp.Domain.constants.ErrorCodes.Conflict,
+        "A friend request already exists between these users.");
+
     public static readonly Error AlreadySent = new(
         "FriendRequest.AlreadySent",
         "A pending friend request has already been sent to this user.");

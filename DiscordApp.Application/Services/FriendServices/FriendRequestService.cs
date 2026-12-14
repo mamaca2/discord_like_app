@@ -6,6 +6,7 @@ using DiscordApp.Domain.Enums;
 using DiscordApp.Domain.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace DiscordApp.Application.Services;
 
@@ -173,7 +174,18 @@ public class FriendRequestService(
         };
 
         dbContext.FriendRequests.Add(request);
-        await dbContext.SaveChangesAsync();
+        try
+        {
+            await dbContext.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: "IX_FriendRequests_UserPair"
+        })
+        {
+            return Result<FriendRequestDto>.Conflict(FriendRequestErrors.RequestAlreadyExists);
+        }
 
         var result = new FriendRequestDto
         {

@@ -20,6 +20,6 @@ public interface IDirectCallService
     Result<DirectCallDto> EndDirectCall(
         string callId,
         string userId);
-        
+    
     string? GetPeer(string callId, string userId);
 }

@@ -7,7 +7,8 @@ public enum ResultType
     NotFound,
     Unauthorized,
     Forbidden,
-    Failure
+    Failure,
+    Conflict
 }
 
 public readonly record struct Result
@@ -45,6 +46,7 @@ public readonly record struct Result<T>
     public static Result<T> Failure(Domain.Common.Error notMember, params Error[] errors) => new(false, ResultType.Failure, default, errors);
     public static Result<T> NotFound(params Error[] errors) => new(false, ResultType.NotFound, default, errors);
     public static Result<T> BadRequest(params Error[] errors) => new(false, ResultType.BadRequest, default, errors);
+    public static Result<T> Conflict(params Error[] errors) => new(false, ResultType.Conflict, default, errors);
     public static Result<T> Unauthorized(params Error[] errors) => new(false, ResultType.Unauthorized, default, errors);
 
     // Functional helpers

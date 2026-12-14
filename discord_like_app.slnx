@@ -3,4 +3,5 @@
   <Project Path="DiscordApp.Application/DiscordApp.Application.csproj" />
   <Project Path="DiscordApp.Domain/DiscordApp.Domain.csproj" />
   <Project Path="DiscordApp.Infrastructure/DiscordApp.Infrastructure.csproj" />
+  <Project Path="DiscordApp.Tests/DiscordApp.Tests.csproj" />
 </Solution>
