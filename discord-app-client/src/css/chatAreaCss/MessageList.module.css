@@ -101,16 +101,48 @@
   box-sizing: border-box;
 }
 
+.inviteHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  overflow-wrap: anywhere;
+}
+
+.serverIcon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  overflow: hidden;
+  color: white;
+  background: linear-gradient(135deg, #5865f2, #864cc5);
+}
+
+.serverIcon img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .inviteCard h3 {
-  color: #ffffff;
-  font-size: 15px;
-  margin: 0 0 8px;
+  color: white;
+  font-size: 17px;
+  margin: 0;
 }
 
 .inviteCard p {
-  color: #b5bac1;
-  font-size: 13px;
-  margin: 0 0 12px;
+  color: #b9bfff;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 0 0 4px;
 }
 
 .inviteLink {

@@ -264,6 +264,8 @@ export default function DirectMessageArea({
               isMine: message.senderId !== friendId,
               sentAt: message.sentAt,
               inviteCode: message.inviteCode,
+              inviteServerName: message.inviteServerName,
+              inviteServerImage: message.inviteServerImage,
               senderName: friendName ?? "Friend",
               senderImage:
                 message.senderId === friendId

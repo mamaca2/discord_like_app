@@ -82,6 +82,7 @@ public class ServerInviteService(IAppDbContext dbContext) : IServerInviteService
         }
 
         var invite = await dbContext.ServerInvites
+            .Include(i => i.Server)
             .FirstAsync(i => i.Code == result.Value!.Code);
 
         var message = new DirectMessage
@@ -104,7 +105,9 @@ public class ServerInviteService(IAppDbContext dbContext) : IServerInviteService
                 ReceiverId = message.ReceiverId,
                 Content = message.Content,
                 SentAt = message.SentAt,
-                InviteCode = invite.Code
+                InviteCode = invite.Code,
+                InviteServerName = invite.Server!.Name,
+                InviteServerImage = invite.Server.Image
             });
     }
 

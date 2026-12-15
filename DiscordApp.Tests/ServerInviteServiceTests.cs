@@ -30,6 +30,12 @@ public class ServerInviteServiceTests : ServiceTests
         Assert.That(message.ServerInviteId, Is.EqualTo(invite.Id));
         Assert.That(sent.Value!.InviteCode, Is.EqualTo(invite.Code));
 
+        Assert.That(sent.Value.InviteServerName, Is.EqualTo("Music"));
+        var history = await new DirectMessagesService(db, Users).GetConversationAsync("b", "a");
+        var saved = history.Value!.Single();
+        Assert.That(saved.InviteCode, Is.EqualTo(invite.Code));
+        Assert.That(saved.InviteServerName, Is.EqualTo("Music"));
+
         var joined = await invites.AcceptInviteAsync(invite.Code, "b");
         Assert.That(joined.Value!.Id, Is.EqualTo(server.Value.Id));
         Assert.That((await invites.AcceptInviteAsync(invite.Code, "c")).Type, Is.EqualTo(ResultType.BadRequest));

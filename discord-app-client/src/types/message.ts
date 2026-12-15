@@ -5,6 +5,8 @@ export interface DirectMessageResponseDto {
   content: string;
   sentAt: string;
   inviteCode?: string | null;
+  inviteServerName?: string | null;
+  inviteServerImage?: string | null;
   senderImage?: string | null;
 }
 

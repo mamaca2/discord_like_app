@@ -6,6 +6,8 @@ export interface MessageDto {
   isMine: boolean;
   sentAt?: string | Date;
   inviteCode?: string | null;
+  inviteServerName?: string | null;
+  inviteServerImage?: string | null;
   senderImage?: string | null;
 }
 
@@ -46,9 +48,26 @@ export default function MessageList({
           <div className={styles.messageStack}>
             {message.inviteCode ? (
               <div className={styles.inviteCard}>
-                <h3>Server Invitation</h3>
-
-                <p>You've been invited to join a server!</p>
+                <div className={styles.inviteHeader}>
+                  <div className={styles.serverIcon} aria-hidden="true">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+                      <rect x="2" y="5" width="20" height="14" rx="3" />
+                      <path d="m3 7 9 6 9-6" />
+                    </svg>
+                    {message.inviteServerImage && (
+                      <img
+                        key={message.inviteServerImage}
+                        src={message.inviteServerImage}
+                        alt=""
+                        onError={event => { event.currentTarget.hidden = true; }}
+                      />
+                    )}
+                  </div>
+                  <div>
+                    <p>{message.isMine ? "Invitation sent" : "You're invited"}</p>
+                    <h3>{message.inviteServerName || "Server invitation"}</h3>
+                  </div>
+                </div>
 
                 <a
                   className={styles.inviteLink}

@@ -95,7 +95,10 @@ public class DirectMessagesService(
                 SenderId = m.SenderId,
                 ReceiverId = m.ReceiverId,
                 Content = m.Content,
-                SentAt = m.SentAt
+                SentAt = m.SentAt,
+                InviteCode = m.ServerInvite == null ? null : m.ServerInvite.Code,
+                InviteServerName = m.ServerInvite == null ? null : m.ServerInvite.Server!.Name,
+                InviteServerImage = m.ServerInvite == null ? null : m.ServerInvite.Server!.Image
             })
             .AsNoTracking()
             .ToListAsync();

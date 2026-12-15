@@ -7,5 +7,7 @@ public class DirectMessageResponseDto
     public string ReceiverId { get; set; } = string.Empty;
     public string Content { get; set; } = string.Empty;
     public string? InviteCode { get; set; }
+    public string? InviteServerName { get; set; }
+    public string? InviteServerImage { get; set; }
     public DateTime SentAt { get; set; }
 }
